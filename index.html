@@ -1,49 +1,22 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <title>Mirmenciclopedia - Prueba</title>
-  <style>
-    body { background: #FAF7F2; color: #2E241E; font-family: sans-serif; padding: 16px; }
-    .card { background: #EDEAE2; border: 1px solid #6B4A35; padding: 10px; margin-bottom: 8px; }
-  </style>
-</head>
-<body>
-  <div id="grilla"></div>
-  <button id="btn-mas" type="button">Mostrar más</button>
+function agregarLote() {
+  if (!grilla || !Array.isArray(filtradas) || typeof crearTarjeta !== "function") return;
 
-  <script>
-    const especies = [
-      { nombre: "Camponotus chilensis", nota: "Formicinae" },
-      { nombre: "Camponotus morosus", nota: "Formicinae" },
-      { nombre: "Coptopteryx gayi", nota: "Mantodea" }
-    ];
+  const siguiente = filtradas.slice(cursor, cursor + BATCH_SIZE);
+  if (!siguiente.length) {
+    if (btnMas) btnMas.disabled = true;
+    return;
+  }
 
-    const grilla = document.getElementById("grilla");
-    const btnMas = document.getElementById("btn-mas");
-    const BATCH_SIZE = 2;
-    let cursor = 0;
+  const bandeja = document.createDocumentFragment();
+  for (const especie of siguiente) {
+    const tarjeta = crearTarjeta(especie);
+    if (tarjeta) bandeja.appendChild(tarjeta);
+  }
 
-    function crearTarjeta(sp) {
-      const card = document.createElement("article");
-      card.className = "card";
-      card.textContent = `${sp.nombre} — ${sp.nota}`;
-      return card;
-    }
+  grilla.appendChild(bandeja);
+  cursor += siguiente.length;
 
-    function agregarLote() {
-      const lote = especies.slice(cursor, cursor + BATCH_SIZE);
-      const bandeja = document.createDocumentFragment();
-      for (const sp of lote) {
-        bandeja.appendChild(crearTarjeta(sp));
-      }
-      grilla.appendChild(bandeja);
-      cursor += lote.length;
-      btnMas.disabled = cursor >= especies.length;
-    }
-
-    btnMas.addEventListener("click", agregarLote);
-    agregarLote();
-  </script>
-</body>
-</html>
+  if (btnMas) {
+    btnMas.disabled = cursor >= filtradas.length;
+  }
+}
