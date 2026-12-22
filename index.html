@@ -1,7 +1,13 @@
-function agregarLote() {
-  const lote = filtradas.slice(cursor, cursor + BATCH_SIZE);
-  cursor += lote.length;
+function agregarLote({ filtradas, cursor, batchSize, grilla, crearTarjeta }) {
+  if (!grilla || !Array.isArray(filtradas)) return cursor;
+  const lote = filtradas.slice(cursor, cursor + batchSize);
+  if (!lote.length) return cursor;
+
   const frag = document.createDocumentFragment();
-  lote.forEach((sp) => frag.appendChild(crearTarjeta(sp)));
+  for (const sp of lote) {
+    const node = crearTarjeta(sp);
+    if (node) frag.appendChild(node);
+  }
   grilla.appendChild(frag);
+  return cursor + lote.length;
 }
