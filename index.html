@@ -223,7 +223,6 @@
   </dialog>
 
   <script>
-    // Clasificación por tipo de insecto (no solo hormigas)
     const TIPOS_INSECTOS = [
       "Todos",
       "Hormigas",
@@ -236,14 +235,29 @@
 
     const BATCH_SIZE = 6;
 
-    // Pega aquí tus fichas nuevas. Usa `tipo` para clasificar de qué bicho es.
     const CATALOGO_BRUTO = [
       {
         tipo: "Hormigas",
         subgrupo: "Formicinae",
         nombre: "Camponotus chilensis",
-        nota: "Hormiga carpintera nativa de gran tamaño.",
-        meme: "La Generala del patio: camina como si el tronco fuera suyo.",
+        nota: "Hormiga nativa de gran tamaño; anida bajo rocas o en bordes arbustivos y recolecta mielada junto a presas pequeñas.",
+        meme: "La Generala con brillo dorado que vigila el sendero.",
+        img: ""
+      },
+      {
+        tipo: "Hormigas",
+        subgrupo: "Myrmicinae",
+        nombre: "Solenopsis gayi",
+        nota: "Hormiga nativa de suelos pedregosos y matorrales; posee aguijón y recluta con rapidez ante perturbaciones.",
+        meme: "Chica, brava y cero paciencia si le mueves la piedra.",
+        img: ""
+      },
+      {
+        tipo: "Hormigas",
+        subgrupo: "Formicinae",
+        nombre: "Brachymyrmex patagonicus",
+        nota: "Especie diminuta asociada a hojarasca, madera blanda y mielada de insectos chupadores.",
+        meme: "Modo fantasma: pasa por rendijas donde ni el polvo entra.",
         img: ""
       },
       {
@@ -258,16 +272,16 @@
         tipo: "Mantis",
         subgrupo: "Mantodea",
         nombre: "Coptopteryx gayi",
-        nota: "Mantis nativa con patas rapaces para emboscada.",
-        meme: "La prima alta que vino a prestar las patas.",
+        nota: "Mantis nativa de matorrales y huertos; caza por emboscada con patas raptoras.",
+        meme: "La que reza antes de cobrar.",
         img: ""
       },
       {
         tipo: "Escarabajos",
         subgrupo: "Coleoptera",
         nombre: "Chiasognathus grantii",
-        nota: "Escarabajo ciervo del bosque templado.",
-        meme: "Tenazas de oficina nivel jefe final.",
+        nota: "Coleóptero del bosque templado; machos con mandíbulas muy desarrolladas.",
+        meme: "Pinzas de taller mecánico con alas.",
         img: ""
       },
       {
@@ -421,7 +435,6 @@
         fragmento.appendChild(crearTarjeta(item));
       }
 
-      // Evita que un lote viejo se pegue si cambiaste filtro o búsqueda
       if (idActual === renderId) {
         grilla.appendChild(fragmento);
         cursor += lote.length;
