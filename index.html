@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mirmenciclopedia — Catálogo de hormigas y mirmecología</title>
-  <meta name="description" content="Enciclopedia enfocada en hormigas, especies, castas y observaciones de campo.">
+  <title>Insectopedia — Catálogo y clasificación de insectos</title>
+  <meta name="description" content="Enciclopedia de insectos y artrópodos: clasificación por grupo, fichas limpias, carga por lotes y chequeo de errores.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self';">
-  <link rel="canonical" href="https://TU-USUARIO.github.io/mirmenciclopedia/">
+  <link rel="canonical" href="https://TU-USUARIO.github.io/insectopedia/">
   <style>
     :root {
       --bg: #0f1411;
@@ -90,6 +90,7 @@
 
     .species-card h3 { margin: 0; font-size: 1.1rem; }
     .species-meta { margin: 0; color: var(--accent); font-size: 0.85rem; }
+    .species-order { margin: 0; color: var(--muted); font-size: 0.8rem; }
     .species-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
     .species-card a {
@@ -150,27 +151,27 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <p class="eyebrow">Archivo de campo</p>
-      <h1>Mirmenciclopedia</h1>
-      <p class="subtitle">Clasificación por especie, fichas limpias, carga por lotes y chequeo de errores.</p>
+      <p class="eyebrow">Archivo entomológico</p>
+      <h1>Insectopedia</h1>
+      <p class="subtitle">Clasificación por grupo y orden, fichas limpias, carga por lotes y chequeo de errores.</p>
     </div>
   </header>
 
   <main class="container">
     <section class="controls" aria-label="Filtros del catálogo">
       <label class="field">
-        <span>Especie / grupo</span>
-        <select id="species-filter"></select>
+        <span>Clasificación / grupo</span>
+        <select id="group-filter"></select>
       </label>
 
       <label class="field">
         <span>Buscar</span>
-        <input id="species-search" type="search" placeholder="Ej. Camponotus, Generala, nido..." autocomplete="off">
+        <input id="insect-search" type="search" placeholder="Ej. Camponotus, mantis, isópodo..." autocomplete="off">
       </label>
     </section>
 
-    <p id="species-count" class="status-line" aria-live="polite"></p>
-    <section id="species-list" class="catalog-grid" aria-label="Fichas"></section>
+    <p id="insect-count" class="status-line" aria-live="polite"></p>
+    <section id="insect-list" class="catalog-grid" aria-label="Fichas"></section>
 
     <div class="actions">
       <button id="load-more-btn" class="btn" type="button" hidden>Mostrar más</button>
@@ -190,7 +191,7 @@
   </main>
 
   <script>
-    const BATCH_SIZE = 8;
+    const BATCH_SIZE = 6;
 
     const MirmSecurity = (() => {
       const ALLOWED_PROTOCOLS = new Set(["https:", "http:"]);
@@ -239,8 +240,8 @@
           errors.push(`Ficha #${index + 1}: falta "name".`);
         }
 
-        if (!cleanText(entry.species, 80)) {
-          warnings.push(`Ficha "${entry.id || index + 1}": sin "species" para agrupar.`);
+        if (!cleanText(entry.group, 80)) {
+          warnings.push(`Ficha "${entry.id || index + 1}": sin "group" para clasificar.`);
         }
 
         if (entry.sourceUrl && safeHref(entry.sourceUrl) === "#") {
@@ -279,19 +280,21 @@
       return { cleanText, safeHref, isSafeId, auditCatalog, applySafeLinkAttrs };
     })();
 
-    const SPECIES_DATA = [
+    const INSECT_DATA = [
       {
         id: "camponotus-chilensis",
         name: "Hormiga negra grande",
-        species: "Camponotus",
+        group: "Hormigas",
+        order: "Hymenoptera · Formicidae",
         scientific: "Camponotus chilensis",
-        summary: "Especie nativa de gran tamaño, ideal para observar castas y conducta.",
+        summary: "Especie nativa de gran tamaño, útil para observar castas y conducta.",
         sourceUrl: "https://example.org/camponotus-chilensis"
       },
       {
         id: "camponotus-morosus",
         name: "Camponotus morosus",
-        species: "Camponotus",
+        group: "Hormigas",
+        order: "Hymenoptera · Formicidae",
         scientific: "Camponotus morosus",
         summary: "Muy común en zonas abiertas y matorrales; activa en temporadas templadas.",
         sourceUrl: "https://example.org/camponotus-morosus"
@@ -299,27 +302,64 @@
       {
         id: "pheidole-sp",
         name: "Hormiga cabezona",
-        species: "Pheidole",
+        group: "Hormigas",
+        order: "Hymenoptera · Formicidae",
         scientific: "Pheidole sp.",
-        summary: "Soldados con cabeza desproporcionada y obreras rápidas en forrajeo.",
+        summary: "Soldados de cabeza desproporcionada y obreras rápidas en forrajeo.",
         sourceUrl: "https://example.org/pheidole"
+      },
+      {
+        id: "coptopteryx-gayi",
+        name: "Mantis nativa",
+        group: "Mantises",
+        order: "Mantodea · Mantidae",
+        scientific: "Coptopteryx gayi",
+        summary: "Depredadora diurna de emboscada; frecuente en árboles frutales y matorral.",
+        sourceUrl: "https://example.org/coptopteryx-gayi"
+      },
+      {
+        id: "chancho-de-tierra",
+        name: "Chancho de tierra",
+        group: "Isópodos / Detritívoros",
+        order: "Isopoda (crustáceo terrestre)",
+        scientific: "Armadillidium / Porcellio sp.",
+        summary: "Detritívoro de suelo húmedo; se enrula como defensa y ayuda a reciclar materia.",
+        sourceUrl: "https://example.org/isopoda"
+      },
+      {
+        id: "apis-mellifera",
+        name: "Abeja de miel",
+        group: "Polinizadores",
+        order: "Hymenoptera · Apidae",
+        scientific: "Apis mellifera",
+        summary: "Insecto social clave para polinización; comparte orden con las hormigas.",
+        sourceUrl: "https://example.org/apis-mellifera"
+      },
+      {
+        id: "coccinellidae-sp",
+        name: "Chinita",
+        group: "Escarabajos",
+        order: "Coleoptera · Coccinellidae",
+        scientific: "Coccinellidae",
+        summary: "Coleóptero con élitros endurecidos que protegen las alas posteriores.",
+        sourceUrl: "https://example.org/coccinellidae"
       }
     ];
 
     const state = {
-      all: SPECIES_DATA,
+      all: INSECT_DATA,
       filtered: [],
       visible: BATCH_SIZE,
-      species: "all",
+      group: "all",
       query: "",
       issues: []
     };
 
     const els = {
-      select: document.getElementById("species-filter"),
-      search: document.getElementById("species-search"),
-      list: document.getElementById("species-list"),
-      count: document.getElementById("species-count"),
+      select: document.getElementById("group-filter"),
+      search: document.getElementById("insect-search"),
+      list: document.getElementById("insect-list"),
+      count: document.getElementById("insect-count"),
       moreBtn: document.getElementById("load-more-btn"),
       auditList: document.getElementById("audit-list"),
       runAuditBtn: document.getElementById("run-audit-btn"),
@@ -371,10 +411,10 @@
       const checks = [
         MirmSecurity.cleanText("<img src=x onerror=alert(1)>\u0007") === "<img src=x onerror=alert(1)>",
         MirmSecurity.safeHref("javascript:alert(1)") === "#",
-        MirmSecurity.isSafeId("Camponotus_Rota") === false,
+        MirmSecurity.isSafeId("Insecto_Roto") === false,
         MirmSecurity.auditCatalog([
-          { id: "dup", name: "A", species: "Camponotus" },
-          { id: "dup", name: "B", species: "Camponotus" }
+          { id: "dup", name: "A", group: "Hormigas" },
+          { id: "dup", name: "B", group: "Hormigas" }
         ]).errors.length === 1
       ];
 
@@ -383,18 +423,18 @@
       });
     }
 
-    function buildSpeciesOptions(items) {
+    function buildGroupOptions(items) {
       const counts = new Map();
       for (const item of items) {
-        const key = MirmSecurity.cleanText(item.species || "Sin clasificar", 80) || "Sin clasificar";
+        const key = MirmSecurity.cleanText(item.group || "Sin clasificar", 80) || "Sin clasificar";
         counts.set(key, (counts.get(key) || 0) + 1);
       }
 
       const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"));
-      const options = [new Option(`Todas (${items.length})`, "all")];
+      const options = [new Option(`Todos los grupos (${items.length})`, "all")];
 
-      for (const [species, total] of sorted) {
-        options.push(new Option(`${species} (${total})`, species));
+      for (const [group, total] of sorted) {
+        options.push(new Option(`${group} (${total})`, group));
       }
 
       els.select.replaceChildren(...options);
@@ -403,9 +443,9 @@
     function applyFilters() {
       const q = MirmSecurity.cleanText(state.query, 120).toLowerCase();
       state.filtered = state.all.filter((item) => {
-        const matchesSpecies = state.species === "all" || item.species === state.species;
-        const text = `${item.name || ""} ${item.scientific || ""} ${item.species || ""} ${item.summary || ""}`.toLowerCase();
-        return matchesSpecies && (!q || text.includes(q));
+        const matchesGroup = state.group === "all" || item.group === state.group;
+        const text = `${item.name || ""} ${item.scientific || ""} ${item.group || ""} ${item.order || ""} ${item.summary || ""}`.toLowerCase();
+        return matchesGroup && (!q || text.includes(q));
       });
       state.visible = BATCH_SIZE;
       render();
@@ -416,16 +456,20 @@
       card.className = "species-card";
 
       const title = document.createElement("h3");
-      title.textContent = MirmSecurity.cleanText(item.name || "Especie", 120);
+      title.textContent = MirmSecurity.cleanText(item.name || "Ficha", 120);
 
       const meta = document.createElement("p");
       meta.className = "species-meta";
-      meta.textContent = `${MirmSecurity.cleanText(item.species || "General", 80)} · ${MirmSecurity.cleanText(item.scientific || "", 120)}`;
+      meta.textContent = `${MirmSecurity.cleanText(item.group || "General", 80)} · ${MirmSecurity.cleanText(item.scientific || "", 120)}`;
+
+      const order = document.createElement("p");
+      order.className = "species-order";
+      order.textContent = MirmSecurity.cleanText(item.order || "", 120);
 
       const summary = document.createElement("p");
       summary.textContent = MirmSecurity.cleanText(item.summary || "", 500);
 
-      card.append(title, meta, summary);
+      card.append(title, meta, order, summary);
 
       if (item.sourceUrl) {
         const link = document.createElement("a");
@@ -459,7 +503,7 @@
 
     let debounceTimer;
     els.select.addEventListener("change", (e) => {
-      state.species = e.target.value;
+      state.group = e.target.value;
       applyFilters();
     });
 
@@ -483,7 +527,7 @@
       renderAudit();
     });
 
-    buildSpeciesOptions(state.all);
+    buildGroupOptions(state.all);
     applyFilters();
     runDataAudit(state.all);
   </script>
