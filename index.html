@@ -1,22 +1,35 @@
-function agregarLote() {
-  if (!grilla || !Array.isArray(filtradas) || typeof crearTarjeta !== "function") return;
+<main id="catalogo">
+    <div id="grilla"></div>
+    <button id="btn-mas" type="button">Mostrar más</button>
+  </main>
 
-  const siguiente = filtradas.slice(cursor, cursor + BATCH_SIZE);
-  if (!siguiente.length) {
-    if (btnMas) btnMas.disabled = true;
-    return;
-  }
+  <dialog id="modal-ficha">
+    <button id="btn-modo" type="button">Serio / Meme</button>
+    <p id="texto-ficha"></p>
+  </dialog>
 
-  const bandeja = document.createDocumentFragment();
-  for (const especie of siguiente) {
-    const tarjeta = crearTarjeta(especie);
-    if (tarjeta) bandeja.appendChild(tarjeta);
-  }
+  <script>
+    const grilla = document.getElementById("grilla");
+    const btnMas = document.getElementById("btn-mas");
+    const BATCH_SIZE = 12;
+    let filtradas = [];
+    let cursor = 0;
 
-  grilla.appendChild(bandeja);
-  cursor += siguiente.length;
+    function crearTarjeta(sp) {
+      const card = document.createElement("article");
+      card.textContent = sp.nombre;
+      return card;
+    }
 
-  if (btnMas) {
-    btnMas.disabled = cursor >= filtradas.length;
-  }
-}
+    function agregarLote() {
+      const lote = filtradas.slice(cursor, cursor + BATCH_SIZE);
+      const frag = document.createDocumentFragment();
+      for (const sp of lote) frag.appendChild(crearTarjeta(sp));
+      grilla.appendChild(frag);
+      cursor += lote.length;
+      btnMas.disabled = cursor >= filtradas.length;
+    }
+
+    btnMas.addEventListener("click", agregarLote);
+  </script>
+</body>
