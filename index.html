@@ -1,35 +1,434 @@
-<main id="catalogo">
-    <div id="grilla"></div>
-    <button id="btn-mas" type="button">Mostrar más</button>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mirmenciclopedia — Catálogo de Laboratorio</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #EDEAE2;
+      --accent: #6B4A35;
+      --ink: #2E241E;
+      --line: rgba(107, 74, 53, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Georgia", "Times New Roman", serif;
+      line-height: 1.45;
+    }
+
+    header {
+      border-bottom: 2px solid var(--accent);
+      background: var(--surface);
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: 0.04em;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--accent);
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .controls input,
+    .controls select,
+    button {
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 8px 12px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .meta {
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .grilla {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 3px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+    }
+
+    .tag {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-style: italic;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .actions-footer {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+    }
+
+    dialog {
+      max-width: 520px;
+      width: calc(100% - 24px);
+      background: var(--bg);
+      color: var(--ink);
+      border: 2px solid var(--accent);
+      border-radius: 6px;
+      padding: 18px;
+    }
+
+    dialog::backdrop {
+      background: rgba(46, 36, 30, 0.55);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-label="Mascota Generala con patas de mantis">
+        <circle cx="32" cy="18" r="8" fill="#6B4A35" />
+        <ellipse cx="32" cy="34" rx="6" ry="9" fill="#2E241E" />
+        <ellipse cx="32" cy="50" rx="10" ry="9" fill="#6B4A35" />
+        <path d="M26 28 L10 18 L18 10" fill="none" stroke="#2E241E" stroke-width="3" stroke-linecap="round" />
+        <path d="M38 28 L54 18 L46 10" fill="none" stroke="#2E241E" stroke-width="3" stroke-linecap="round" />
+        <path d="M26 36 L12 44 M38 36 L52 44 M24 44 L14 56 M40 44 L50 56" stroke="#6B4A35" stroke-width="2.5" />
+      </svg>
+      <div>
+        <h1>Mirmenciclopedia</h1>
+        <small>Archivo de campo · Sin crustáceos</small>
+      </div>
+    </div>
+  </header>
+
+  <nav class="controls" aria-label="Filtros del catálogo">
+    <input id="buscador" type="search" placeholder="Buscar especie o nota...">
+    <div id="carpetas" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </nav>
+
+  <main>
+    <div id="contador" class="meta"></div>
+    <section id="grilla" class="grilla" aria-live="polite"></section>
+    <div class="actions-footer">
+      <button id="btn-mas" type="button">Mostrar más</button>
+    </div>
   </main>
 
   <dialog id="modal-ficha">
-    <button id="btn-modo" type="button">Serio / Meme</button>
-    <p id="texto-ficha"></p>
+    <div class="modal-head">
+      <h3 id="modal-titulo"></h3>
+      <button id="btn-cerrar" type="button">Cerrar</button>
+    </div>
+    <div class="tag" id="modal-carpeta"></div>
+    <p id="modal-texto"></p>
+    <button id="btn-modo" type="button">Modo: Serio</button>
   </dialog>
 
   <script>
+    const CARPETAS = ["Todas", "Formicinae", "Myrmicinae", "Dolichoderinae", "Ponerinae", "Mantodea"];
+    const BATCH_SIZE = 6;
+
+    // Pega aquí tus fichas nuevas respetando el mismo formato.
+    const CATALOGO_BRUTO = [
+      {
+        carpeta: "Formicinae",
+        nombre: "Camponotus chilensis",
+        nota: "Hormiga carpintera nativa de gran tamaño.",
+        meme: "La Generala del patio: camina como si el tronco fuera suyo.",
+        img: ""
+      },
+      {
+        carpeta: "Formicinae",
+        nombre: "Camponotus morosus",
+        nota: "Frecuente en matorrales y laderas de Chile central.",
+        meme: "Versión sigilo: aparece donde juraste que no había hormigas.",
+        img: ""
+      },
+      {
+        carpeta: "Myrmicinae",
+        nombre: "Pheidole sp.",
+        nota: "Polimorfismo marcado con soldados de cabeza amplia.",
+        meme: "Obrera normal + tanque con casco XL.",
+        img: ""
+      },
+      {
+        carpeta: "Dolichoderinae",
+        nombre: "Dorymyrmex sp.",
+        nota: "Activa en suelos abiertos y de rápida locomoción.",
+        meme: "Corre como si le hubieran cobrado arriendo.",
+        img: ""
+      },
+      {
+        carpeta: "Ponerinae",
+        nombre: "Pachycondyla sp.",
+        nota: "Depredadora con mandíbulas bien desarrolladas.",
+        meme: "Cero dulcecitos, puro respeto.",
+        img: ""
+      },
+      {
+        carpeta: "Mantodea",
+        nombre: "Coptopteryx gayi",
+        nota: "Mantis nativa con patas rapaces de emboscada.",
+        meme: "La prima alta que vino a prestar las patas.",
+        img: ""
+      },
+      {
+        carpeta: "Crustacea",
+        nombre: "Armadillidium vulgare",
+        nota: "Excluido del catálogo entomológico.",
+        meme: "No pasa el control de identidad.",
+        img: ""
+      }
+    ];
+
+    const especies = CATALOGO_BRUTO.filter(
+      (sp) =>
+        CARPETAS.includes(sp.carpeta) &&
+        sp.carpeta !== "Todas" &&
+        !/armadillidium\s+vulgare/i.test(sp.nombre)
+    );
+
     const grilla = document.getElementById("grilla");
+    const carpetasEl = document.getElementById("carpetas");
+    const buscadorEl = document.getElementById("buscador");
+    const contadorEl = document.getElementById("contador");
     const btnMas = document.getElementById("btn-mas");
-    const BATCH_SIZE = 12;
+
+    const modal = document.getElementById("modal-ficha");
+    const modalTitulo = document.getElementById("modal-titulo");
+    const modalCarpeta = document.getElementById("modal-carpeta");
+    const modalTexto = document.getElementById("modal-texto");
+    const btnModo = document.getElementById("btn-modo");
+    const btnCerrar = document.getElementById("btn-cerrar");
+
+    let carpetaActiva = "Todas";
     let filtradas = [];
     let cursor = 0;
+    let especieActiva = null;
+    let modoMeme = false;
+
+    function urlSegura(url) {
+      if (!url || typeof url !== "string") return "";
+      const limpia = url.trim();
+      if (limpia.startsWith("https://") || limpia.startsWith("./") || limpia.startsWith("img/") || limpia.startsWith("assets/")) {
+        return limpia;
+      }
+      return "";
+    }
+
+    function abrirModal(sp) {
+      especieActiva = sp;
+      modoMeme = false;
+      renderModal();
+      if (typeof modal.showModal === "function") modal.showModal();
+    }
+
+    function renderModal() {
+      if (!especieActiva) return;
+      modalTitulo.textContent = especieActiva.nombre;
+      modalCarpeta.textContent = especieActiva.carpeta;
+      modalTexto.textContent = modoMeme ? (especieActiva.meme || especieActiva.nota) : especieActiva.nota;
+      btnModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
+    }
 
     function crearTarjeta(sp) {
       const card = document.createElement("article");
-      card.textContent = sp.nombre;
+      card.className = "card";
+
+      const src = urlSegura(sp.img);
+      if (src) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = sp.nombre;
+        img.loading = "lazy";
+        card.appendChild(img);
+      }
+
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = sp.carpeta;
+
+      const h2 = document.createElement("h2");
+      h2.textContent = sp.nombre;
+
+      const p = document.createElement("p");
+      p.textContent = sp.nota;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Abrir ficha";
+      btn.addEventListener("click", () => abrirModal(sp));
+
+      card.append(tag, h2, p, btn);
       return card;
+    }
+
+    function actualizarContador() {
+      contadorEl.textContent = `Mostrando ${Math.min(cursor, filtradas.length)} de ${filtradas.length} fichas · Carpeta: ${carpetaActiva}`;
     }
 
     function agregarLote() {
       const lote = filtradas.slice(cursor, cursor + BATCH_SIZE);
-      const frag = document.createDocumentFragment();
-      for (const sp of lote) frag.appendChild(crearTarjeta(sp));
-      grilla.appendChild(frag);
+      if (!lote.length) {
+        btnMas.disabled = true;
+        actualizarContador();
+        return;
+      }
+
+      const fragmento = document.createDocumentFragment();
+      for (const sp of lote) {
+        fragmento.appendChild(crearTarjeta(sp));
+      }
+      grilla.appendChild(fragmento);
       cursor += lote.length;
       btnMas.disabled = cursor >= filtradas.length;
+      actualizarContador();
     }
 
+    function aplicarFiltros() {
+      const texto = buscadorEl.value.trim().toLowerCase();
+      filtradas = especies.filter((sp) => {
+        const okCarpeta = carpetaActiva === "Todas" || sp.carpeta === carpetaActiva;
+        const okTexto =
+          !texto ||
+          sp.nombre.toLowerCase().includes(texto) ||
+          sp.nota.toLowerCase().includes(texto) ||
+          sp.carpeta.toLowerCase().includes(texto);
+        return okCarpeta && okTexto;
+      });
+
+      grilla.textContent = "";
+      cursor = 0;
+      agregarLote();
+    }
+
+    function renderCarpetas() {
+      const frag = document.createDocumentFragment();
+      for (const nombre of CARPETAS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = nombre;
+        btn.classList.toggle("active", nombre === carpetaActiva);
+        btn.addEventListener("click", () => {
+          carpetaActiva = nombre;
+          renderCarpetas();
+          aplicarFiltros();
+        });
+        frag.appendChild(btn);
+      }
+      carpetasEl.textContent = "";
+      carpetasEl.appendChild(frag);
+    }
+
+    buscadorEl.addEventListener("input", aplicarFiltros);
     btnMas.addEventListener("click", agregarLote);
+    btnModo.addEventListener("click", () => {
+      modoMeme = !modoMeme;
+      renderModal();
+    });
+    btnCerrar.addEventListener("click", () => modal.close());
+
+    renderCarpetas();
+    aplicarFiltros();
   </script>
 </body>
+</html>
