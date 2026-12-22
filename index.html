@@ -1,535 +1,214 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Insectopedia — Catálogo y clasificación de insectos</title>
-  <meta name="description" content="Enciclopedia de insectos y artrópodos: clasificación por grupo, fichas limpias, carga por lotes y chequeo de errores.">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self';">
-  <link rel="canonical" href="https://TU-USUARIO.github.io/insectopedia/">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insectopedia</title>
   <style>
     :root {
-      --bg: #0f1411;
-      --panel: #18211b;
-      --ink: #eef4ef;
-      --muted: #a6b7aa;
-      --accent: #49b675;
-      --warn: #e5b84b;
-      --err: #e06c75;
-      --border: #2a3a30;
+      --bg: #111412;
+      --panel: #1b211d;
+      --text: #eef3ef;
+      --muted: #a6b4aa;
+      --accent: #68b684;
+      --border: #2d3830;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, sans-serif;
       background: var(--bg);
-      color: var(--ink);
-      line-height: 1.5;
+      color: var(--text);
+      padding: 20px;
     }
-
-    .container {
-      width: min(1040px, 92vw);
-      margin: 0 auto;
-    }
-
-    .site-header {
-      padding: 2rem 0 1.25rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .eyebrow {
-      margin: 0 0 0.25rem;
-      color: var(--accent);
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); }
-    .subtitle { margin: 0.4rem 0 0; color: var(--muted); }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.9rem;
-      margin: 1.5rem 0 0.75rem;
-    }
-
-    .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
-
-    select, input {
-      padding: 0.65rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--ink);
-    }
-
-    .status-line { color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0 1rem; }
-
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 1rem;
-      content-visibility: auto;
-      contain-intrinsic-size: 600px;
-    }
-
-    .species-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .species-card h3 { margin: 0; font-size: 1.1rem; }
-    .species-meta { margin: 0; color: var(--accent); font-size: 0.85rem; }
-    .species-order { margin: 0; color: var(--muted); font-size: 0.8rem; }
-    .species-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-
-    .species-card a {
-      margin-top: auto;
-      color: var(--ink);
-      text-decoration: underline;
-      font-size: 0.9rem;
-    }
-
-    .actions { display: flex; justify-content: center; padding: 1.75rem 0 1.5rem; }
-
-    .btn {
-      padding: 0.75rem 1.4rem;
-      border-radius: 10px;
-      border: 1px solid var(--accent);
-      background: var(--accent);
-      color: #08120c;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .audit-box {
-      margin: 0 0 3rem;
-      padding: 1rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #121915;
-    }
-
-    .audit-head {
+    header {
+      max-width: 960px;
+      margin: 0 auto 20px;
       display: flex;
       flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 0.65rem;
     }
-
-    .audit-head h2 { margin: 0; font-size: 1rem; }
-    .audit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-
-    .btn-ghost {
-      padding: 0.45rem 0.8rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+    input {
       background: var(--panel);
-      color: var(--ink);
-      font-size: 0.85rem;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      min-width: 220px;
+    }
+    .grid {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+    }
+    .card:hover { border-color: var(--accent); }
+    .sci { color: var(--muted); font-style: italic; font-size: 0.9rem; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 560px;
+      width: 100%;
+      padding: 20px;
+    }
+    button {
+      background: var(--accent);
+      color: #0b140e;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
       cursor: pointer;
     }
-
-    .audit-list { margin: 0; padding-left: 1.2rem; font-size: 0.88rem; }
-    .audit-ok { color: var(--accent); }
-    .audit-warn { color: var(--warn); }
-    .audit-err { color: var(--err); }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container">
-      <p class="eyebrow">Archivo entomológico</p>
+  <header>
+    <div>
       <h1>Insectopedia</h1>
-      <p class="subtitle">Clasificación por grupo y orden, fichas limpias, carga por lotes y chequeo de errores.</p>
+      <small id="contador" style="color: var(--muted);"></small>
     </div>
+    <input id="buscador" type="search" placeholder="Buscar especie o género..." />
   </header>
 
-  <main class="container">
-    <section class="controls" aria-label="Filtros del catálogo">
-      <label class="field">
-        <span>Clasificación / grupo</span>
-        <select id="group-filter"></select>
-      </label>
+  <main id="catalogo" class="grid"></main>
 
-      <label class="field">
-        <span>Buscar</span>
-        <input id="insect-search" type="search" placeholder="Ej. Camponotus, mantis, isópodo..." autocomplete="off">
-      </label>
-    </section>
-
-    <p id="insect-count" class="status-line" aria-live="polite"></p>
-    <section id="insect-list" class="catalog-grid" aria-label="Fichas"></section>
-
-    <div class="actions">
-      <button id="load-more-btn" class="btn" type="button" hidden>Mostrar más</button>
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-box">
+      <h2 id="ficha-nombre"></h2>
+      <p id="ficha-cientifico" class="sci"></p>
+      <p id="ficha-grupo"></p>
+      <p id="ficha-resumen"></p>
+      <button id="cerrar" type="button">Cerrar</button>
     </div>
-
-    <section class="audit-box" aria-label="Detector de errores">
-      <div class="audit-head">
-        <h2>Detector de errores (solo para ti)</h2>
-        <div class="audit-actions">
-          <button id="run-audit-btn" class="btn-ghost" type="button">Revisar ahora</button>
-          <button id="run-tests-btn" class="btn-ghost" type="button">Probar capas (4)</button>
-          <button id="clear-audit-btn" class="btn-ghost" type="button">Limpiar</button>
-        </div>
-      </div>
-      <ul id="audit-list" class="audit-list"></ul>
-    </section>
-  </main>
+  </div>
 
   <script>
-    const BATCH_SIZE = 6;
-
-    const MirmSecurity = (() => {
-      const ALLOWED_PROTOCOLS = new Set(["https:", "http:"]);
-      const MAX_TEXT_LEN = 4000;
-
-      function cleanText(value, maxLen = 300) {
-        if (typeof value !== "string") return "";
-        const stripped = value.replace(/[\u0000-\u001F\u007F]/g, "").trim();
-        return stripped.slice(0, Math.min(maxLen, MAX_TEXT_LEN));
-      }
-
-      function safeHref(rawUrl) {
-        const clean = cleanText(rawUrl, 500);
-        if (!clean) return "#";
-        try {
-          const url = new URL(clean, window.location.origin);
-          if (!ALLOWED_PROTOCOLS.has(url.protocol)) return "#";
-          if (url.username || url.password) return "#";
-          return url.href;
-        } catch {
-          return "#";
-        }
-      }
-
-      function isSafeId(id) {
-        return typeof id === "string" && /^[a-z0-9-]+$/.test(id);
-      }
-
-      function validateEntry(entry, index, seenIds) {
-        const errors = [];
-        const warnings = [];
-
-        if (!entry || typeof entry !== "object") {
-          return { ok: false, errors: [`Ficha #${index + 1} no es un objeto válido.`], warnings };
-        }
-
-        if (!isSafeId(entry.id)) {
-          errors.push(`Ficha #${index + 1}: "id" inválido (usa minúsculas, números y guiones).`);
-        } else if (seenIds.has(entry.id)) {
-          errors.push(`ID duplicado: "${entry.id}".`);
-        } else {
-          seenIds.add(entry.id);
-        }
-
-        if (!cleanText(entry.name, 120)) {
-          errors.push(`Ficha #${index + 1}: falta "name".`);
-        }
-
-        if (!cleanText(entry.group, 80)) {
-          warnings.push(`Ficha "${entry.id || index + 1}": sin "group" para clasificar.`);
-        }
-
-        if (entry.sourceUrl && safeHref(entry.sourceUrl) === "#") {
-          warnings.push(`Ficha "${entry.id || index + 1}": enlace bloqueado o inválido.`);
-        }
-
-        return { ok: errors.length === 0, errors, warnings };
-      }
-
-      function auditCatalog(items) {
-        const seenIds = new Set();
-        const report = { total: 0, valid: 0, errors: [], warnings: [] };
-        if (!Array.isArray(items)) {
-          report.errors.push("El catálogo no es un arreglo.");
-          return report;
-        }
-        report.total = items.length;
-        items.forEach((item, i) => {
-          const res = validateEntry(item, i, seenIds);
-          if (res.ok) report.valid += 1;
-          report.errors.push(...res.errors);
-          report.warnings.push(...res.warnings);
-        });
-        return report;
-      }
-
-      function applySafeLinkAttrs(anchor, href) {
-        const safe = safeHref(href);
-        anchor.href = safe;
-        if (safe !== "#" && new URL(safe).origin !== window.location.origin) {
-          anchor.target = "_blank";
-          anchor.rel = "noopener noreferrer nofollow";
-        }
-      }
-
-      return { cleanText, safeHref, isSafeId, auditCatalog, applySafeLinkAttrs };
-    })();
-
-    const INSECT_DATA = [
+    const ESPECIES = [
       {
         id: "camponotus-chilensis",
-        name: "Hormiga negra grande",
-        group: "Hormigas",
-        order: "Hymenoptera · Formicidae",
-        scientific: "Camponotus chilensis",
-        summary: "Especie nativa de gran tamaño, útil para observar castas y conducta.",
-        sourceUrl: "https://example.org/camponotus-chilensis"
+        nombre: "Camponotus chilensis",
+        cientifico: "Camponotus chilensis",
+        grupo: "Formicidae",
+        resumen: "Hormiga carpintera nativa de Chile; se asocia a zonas boscosas y matorrales."
       },
       {
         id: "camponotus-morosus",
-        name: "Camponotus morosus",
-        group: "Hormigas",
-        order: "Hymenoptera · Formicidae",
-        scientific: "Camponotus morosus",
-        summary: "Muy común en zonas abiertas y matorrales; activa en temporadas templadas.",
-        sourceUrl: "https://example.org/camponotus-morosus"
+        nombre: "Camponotus morosus",
+        cientifico: "Camponotus morosus",
+        grupo: "Formicidae",
+        resumen: "Especie frecuente en suelos secos, piedras y bordes de senderos."
       },
       {
         id: "pheidole-sp",
-        name: "Hormiga cabezona",
-        group: "Hormigas",
-        order: "Hymenoptera · Formicidae",
-        scientific: "Pheidole sp.",
-        summary: "Soldados de cabeza desproporcionada y obreras rápidas en forrajeo.",
-        sourceUrl: "https://example.org/pheidole"
+        nombre: "Pheidole sp.",
+        cientifico: "Pheidole spp.",
+        grupo: "Formicidae",
+        resumen: "Género con castas diferenciadas, incluidas obreras mayores o cabezonas."
       },
       {
         id: "coptopteryx-gayi",
-        name: "Mantis nativa",
-        group: "Mantises",
-        order: "Mantodea · Mantidae",
-        scientific: "Coptopteryx gayi",
-        summary: "Depredadora diurna de emboscada; frecuente en árboles frutales y matorral.",
-        sourceUrl: "https://example.org/coptopteryx-gayi"
+        nombre: "Mantodea nativa",
+        cientifico: "Coptopteryx gayi",
+        grupo: "Mantidae",
+        resumen: "Mantis depredadora de hábitos diurnos en arbustos y árboles frutales."
       },
       {
-        id: "chancho-de-tierra",
-        name: "Chancho de tierra",
-        group: "Isópodos / Detritívoros",
-        order: "Isopoda (crustáceo terrestre)",
-        scientific: "Armadillidium / Porcellio sp.",
-        summary: "Detritívoro de suelo húmedo; se enrula como defensa y ayuda a reciclar materia.",
-        sourceUrl: "https://example.org/isopoda"
+        id: "chancho-tierra",
+        nombre: "Chancho de tierra",
+        cientifico: "Porcellio / Armadillidium spp.",
+        grupo: "Isopoda",
+        resumen: "Crustáceo terrestre detritívoro común bajo troncos y maceteros húmedos."
       },
       {
-        id: "apis-mellifera",
-        name: "Abeja de miel",
-        group: "Polinizadores",
-        order: "Hymenoptera · Apidae",
-        scientific: "Apis mellifera",
-        summary: "Insecto social clave para polinización; comparte orden con las hormigas.",
-        sourceUrl: "https://example.org/apis-mellifera"
-      },
-      {
-        id: "coccinellidae-sp",
-        name: "Chinita",
-        group: "Escarabajos",
-        order: "Coleoptera · Coccinellidae",
-        scientific: "Coccinellidae",
-        summary: "Coleóptero con élitros endurecidos que protegen las alas posteriores.",
-        sourceUrl: "https://example.org/coccinellidae"
+        id: "drosophila-sp",
+        nombre: "Mosca del vinagre",
+        cientifico: "Drosophila sp.",
+        grupo: "Diptera",
+        resumen: "Insecto asociado a fruta madura y fermentación; útil como referencia rápida."
       }
     ];
 
-    const state = {
-      all: INSECT_DATA,
-      filtered: [],
-      visible: BATCH_SIZE,
-      group: "all",
-      query: "",
-      issues: []
-    };
+    const catalogo = document.getElementById("catalogo");
+    const contador = document.getElementById("contador");
+    const buscador = document.getElementById("buscador");
+    const modal = document.getElementById("modal");
 
-    const els = {
-      select: document.getElementById("group-filter"),
-      search: document.getElementById("insect-search"),
-      list: document.getElementById("insect-list"),
-      count: document.getElementById("insect-count"),
-      moreBtn: document.getElementById("load-more-btn"),
-      auditList: document.getElementById("audit-list"),
-      runAuditBtn: document.getElementById("run-audit-btn"),
-      runTestsBtn: document.getElementById("run-tests-btn"),
-      clearAuditBtn: document.getElementById("clear-audit-btn")
-    };
+    const mapaPorId = new Map(ESPECIES.map((item) => [item.id, item]));
 
-    function pushIssue(level, message) {
-      state.issues.push({ level, message });
-      renderAudit();
-    }
+    function renderLista(filtro = "") {
+      const q = filtro.trim().toLowerCase();
+      const visibles = ESPECIES.filter(
+        (e) =>
+          e.nombre.toLowerCase().includes(q) ||
+          e.cientifico.toLowerCase().includes(q) ||
+          e.grupo.toLowerCase().includes(q)
+      );
 
-    function renderAudit() {
-      if (!els.auditList) return;
-      if (state.issues.length === 0) {
-        const li = document.createElement("li");
-        li.className = "audit-ok";
-        li.textContent = "Sin errores detectados en fichas ni en consola.";
-        els.auditList.replaceChildren(li);
-        return;
+      contador.textContent = `${visibles.length} de ${ESPECIES.length} fichas visibles`;
+      catalogo.innerHTML = "";
+
+      for (const especie of visibles) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card";
+        btn.dataset.id = especie.id;
+        btn.innerHTML = `
+          <strong>${especie.nombre}</strong>
+          <div class="sci">${especie.cientifico}</div>
+          <small style="color: var(--muted);">${especie.grupo}</small>
+        `;
+        btn.addEventListener("click", () => abrirFicha(btn.dataset.id));
+        catalogo.appendChild(btn);
       }
-
-      const frag = document.createDocumentFragment();
-      for (const issue of state.issues.slice(-50)) {
-        const li = document.createElement("li");
-        li.className = issue.level === "err" ? "audit-err" : "audit-warn";
-        li.textContent = `[${issue.level.toUpperCase()}] ${issue.message}`;
-        frag.appendChild(li);
-      }
-      els.auditList.replaceChildren(frag);
     }
 
-    function runDataAudit(items) {
-      state.issues = [];
-      const report = MirmSecurity.auditCatalog(items);
-
-      for (const err of report.errors) pushIssue("err", err);
-      for (const warn of report.warnings) pushIssue("warn", warn);
-
-      if (!els.select || !els.list || !els.moreBtn) {
-        pushIssue("err", "Falta algún elemento clave del DOM (filtro, lista o botón Mostrar más).");
-      }
-
-      renderAudit();
+    function abrirFicha(id) {
+      const especie = mapaPorId.get(id);
+      if (!especie) return;
+      document.getElementById("ficha-nombre").textContent = especie.nombre;
+      document.getElementById("ficha-cientifico").textContent = especie.cientifico;
+      document.getElementById("ficha-grupo").textContent = `Grupo: ${especie.grupo}`;
+      document.getElementById("ficha-resumen").textContent = especie.resumen;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
     }
 
-    function runSecurityTests() {
-      state.issues = [];
-      const checks = [
-        MirmSecurity.cleanText("<img src=x onerror=alert(1)>\u0007") === "<img src=x onerror=alert(1)>",
-        MirmSecurity.safeHref("javascript:alert(1)") === "#",
-        MirmSecurity.isSafeId("Insecto_Roto") === false,
-        MirmSecurity.auditCatalog([
-          { id: "dup", name: "A", group: "Hormigas" },
-          { id: "dup", name: "B", group: "Hormigas" }
-        ]).errors.length === 1
-      ];
-
-      checks.forEach((ok, idx) => {
-        pushIssue(ok ? "warn" : "err", `Prueba #${idx + 1}: ${ok ? "OK (bloqueó o detectó como debía)" : "FALLÓ"}`);
-      });
+    function cerrarFicha() {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
     }
 
-    function buildGroupOptions(items) {
-      const counts = new Map();
-      for (const item of items) {
-        const key = MirmSecurity.cleanText(item.group || "Sin clasificar", 80) || "Sin clasificar";
-        counts.set(key, (counts.get(key) || 0) + 1);
-      }
-
-      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"));
-      const options = [new Option(`Todos los grupos (${items.length})`, "all")];
-
-      for (const [group, total] of sorted) {
-        options.push(new Option(`${group} (${total})`, group));
-      }
-
-      els.select.replaceChildren(...options);
-    }
-
-    function applyFilters() {
-      const q = MirmSecurity.cleanText(state.query, 120).toLowerCase();
-      state.filtered = state.all.filter((item) => {
-        const matchesGroup = state.group === "all" || item.group === state.group;
-        const text = `${item.name || ""} ${item.scientific || ""} ${item.group || ""} ${item.order || ""} ${item.summary || ""}`.toLowerCase();
-        return matchesGroup && (!q || text.includes(q));
-      });
-      state.visible = BATCH_SIZE;
-      render();
-    }
-
-    function createCard(item) {
-      const card = document.createElement("article");
-      card.className = "species-card";
-
-      const title = document.createElement("h3");
-      title.textContent = MirmSecurity.cleanText(item.name || "Ficha", 120);
-
-      const meta = document.createElement("p");
-      meta.className = "species-meta";
-      meta.textContent = `${MirmSecurity.cleanText(item.group || "General", 80)} · ${MirmSecurity.cleanText(item.scientific || "", 120)}`;
-
-      const order = document.createElement("p");
-      order.className = "species-order";
-      order.textContent = MirmSecurity.cleanText(item.order || "", 120);
-
-      const summary = document.createElement("p");
-      summary.textContent = MirmSecurity.cleanText(item.summary || "", 500);
-
-      card.append(title, meta, order, summary);
-
-      if (item.sourceUrl) {
-        const link = document.createElement("a");
-        MirmSecurity.applySafeLinkAttrs(link, item.sourceUrl);
-        link.textContent = "Ver ficha";
-        card.appendChild(link);
-      }
-
-      return card;
-    }
-
-    function render() {
-      const slice = state.filtered.slice(0, state.visible);
-      const frag = document.createDocumentFragment();
-      for (const item of slice) {
-        frag.appendChild(createCard(item));
-      }
-
-      els.list.replaceChildren(frag);
-      els.count.textContent = `Mostrando ${slice.length} de ${state.filtered.length} fichas`;
-      els.moreBtn.hidden = state.visible >= state.filtered.length;
-    }
-
-    window.addEventListener("error", (ev) => {
-      pushIssue("err", `${ev.message || "Error de script"} (línea ${ev.lineno || "?"})`);
+    buscador.addEventListener("input", (e) => renderLista(e.target.value));
+    document.getElementById("cerrar").addEventListener("click", cerrarFicha);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) cerrarFicha();
     });
 
-    window.addEventListener("unhandledrejection", (ev) => {
-      pushIssue("err", `Promesa rechazada: ${String(ev.reason || "sin detalle")}`);
-    });
-
-    let debounceTimer;
-    els.select.addEventListener("change", (e) => {
-      state.group = e.target.value;
-      applyFilters();
-    });
-
-    els.search.addEventListener("input", (e) => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        state.query = e.target.value;
-        applyFilters();
-      }, 180);
-    });
-
-    els.moreBtn.addEventListener("click", () => {
-      state.visible += BATCH_SIZE;
-      render();
-    });
-
-    els.runAuditBtn.addEventListener("click", () => runDataAudit(state.all));
-    els.runTestsBtn.addEventListener("click", runSecurityTests);
-    els.clearAuditBtn.addEventListener("click", () => {
-      state.issues = [];
-      renderAudit();
-    });
-
-    buildGroupOptions(state.all);
-    applyFilters();
-    runDataAudit(state.all);
+    renderLista();
   </script>
 </body>
 </html>
