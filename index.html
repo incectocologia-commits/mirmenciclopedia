@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mirmenciclopedia — Atlas Entomológico de Campo</title>
+  <title>Mirmenciclopedia — Atlas de Insectos</title>
   <style>
     :root {
       --bg: #FAF7F2;
@@ -12,315 +12,165 @@
       --ink: #2E241E;
       --line: rgba(107, 74, 53, 0.28);
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Georgia", "Times New Roman", serif;
-      line-height: 1.45;
+      font-family: Georgia, "Times New Roman", serif;
     }
-
     header {
-      border-bottom: 2px solid var(--accent);
       background: var(--surface);
-      padding: 18px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-      justify-content: space-between;
+      border-bottom: 2px solid var(--accent);
+      padding: 16px 20px;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: 0.03em;
-    }
-
-    .brand small {
-      display: block;
-      color: var(--accent);
-      font-family: monospace;
-      font-size: 0.82rem;
-    }
-
-    .controls {
+    header h1 { margin: 0; font-size: 1.35rem; }
+    .bar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 14px 20px;
+      padding: 12px 20px;
       border-bottom: 1px solid var(--line);
       background: var(--bg);
-      position: sticky;
-      top: 0;
-      z-index: 10;
     }
-
-    .controls input,
-    button {
+    input, button {
       font: inherit;
       color: var(--ink);
       background: var(--surface);
       border: 1px solid var(--accent);
       border-radius: 4px;
-      padding: 8px 12px;
-    }
-
-    button {
+      padding: 7px 11px;
       cursor: pointer;
-      font-weight: 600;
     }
-
-    button.active {
-      background: var(--accent);
-      color: var(--bg);
-    }
-
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    main {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-
-    .meta {
-      font-family: monospace;
-      font-size: 0.85rem;
-      color: var(--accent);
-      margin-bottom: 14px;
-    }
-
-    .grilla {
+    button.active { background: var(--accent); color: var(--bg); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    main { max-width: 1120px; margin: 0 auto; padding: 18px 20px; }
+    #estado { font-family: monospace; font-size: 0.85rem; color: var(--accent); margin-bottom: 12px; }
+    #grilla {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
     }
-
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-top: 4px solid var(--accent);
       border-radius: 4px;
-      padding: 13px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
-
-    .card img {
-      width: 100%;
-      height: 150px;
-      object-fit: cover;
-      border-radius: 3px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-    }
-
-    .tag {
-      font-family: monospace;
-      font-size: 0.75rem;
-      color: var(--accent);
-      text-transform: uppercase;
-    }
-
-    .card h2 {
-      margin: 0;
-      font-size: 1.08rem;
-      font-style: italic;
-    }
-
-    .ficha-dato {
-      margin: 0;
-      font-size: 0.88rem;
-    }
-
-    .ficha-dato strong {
-      color: var(--accent);
-    }
-
-    .actions-footer {
-      margin-top: 24px;
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    dialog {
-      max-width: 560px;
-      width: calc(100% - 24px);
-      background: var(--bg);
-      color: var(--ink);
-      border: 2px solid var(--accent);
-      border-radius: 6px;
-      padding: 20px;
-    }
-
-    dialog::backdrop {
-      background: rgba(46, 36, 30, 0.55);
-    }
-
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .modal-head h3 {
-      margin: 0;
-      font-style: italic;
-    }
-
-    .modal-grid {
-      display: grid;
-      gap: 8px;
-      margin: 12px 0 16px;
-      font-size: 0.94rem;
-    }
-
-    .modal-nota {
-      background: var(--surface);
-      border-left: 3px solid var(--accent);
-      padding: 10px 12px;
-      border-radius: 3px;
-    }
+    .card h2 { margin: 0; font-size: 1.05rem; font-style: italic; }
+    .card p { margin: 0; font-size: 0.9rem; }
+    .tag { font-family: monospace; font-size: 0.75rem; color: var(--accent); }
+    .footer-btn { margin-top: 20px; display: flex; justify-content: center; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <svg width="44" height="44" viewBox="0 0 64 64" aria-label="Mascota Generala con patas de mantis">
-        <circle cx="32" cy="18" r="8" fill="#6B4A35" />
-        <ellipse cx="32" cy="34" rx="6" ry="9" fill="#2E241E" />
-        <ellipse cx="32" cy="50" rx="10" ry="9" fill="#6B4A35" />
-        <path d="M26 28 L10 18 L18 10" fill="none" stroke="#2E241E" stroke-width="3" stroke-linecap="round" />
-        <path d="M38 28 L54 18 L46 10" fill="none" stroke="#2E241E" stroke-width="3" stroke-linecap="round" />
-        <path d="M26 36 L12 44 M38 36 L52 44 M24 44 L14 56 M40 44 L50 56" stroke="#6B4A35" stroke-width="2.5" />
-      </svg>
-      <div>
-        <h1>Mirmenciclopedia — Atlas Entomológico de Campo</h1>
-        <small id="estado-robot">Robot listo · Carga por lotes anti-bug</small>
-      </div>
-    </div>
+    <h1>Mirmenciclopedia — Atlas Entomológico</h1>
   </header>
 
-  <nav class="controls" aria-label="Filtros por tipo de insecto">
-    <input id="buscador" type="search" placeholder="Buscar especie, lugar, dieta o subgrupo...">
-    <div id="carpetas" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-  </nav>
+  <div class="bar">
+    <input id="buscar" type="search" placeholder="Buscar especie, hábitat o tipo...">
+    <div id="filtros" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
 
   <main>
-    <div id="contador" class="meta"></div>
-    <section id="grilla" class="grilla" aria-live="polite"></section>
-    <div class="actions-footer">
+    <div id="estado"></div>
+    <section id="grilla"></section>
+    <div class="footer-btn">
       <button id="btn-mas" type="button">Mostrar más</button>
     </div>
   </main>
 
-  <dialog id="modal-ficha">
-    <div class="modal-head">
-      <h3 id="modal-titulo"></h3>
-      <button id="btn-cerrar" type="button">Cerrar</button>
-    </div>
-    <div class="tag" id="modal-tipo"></div>
-    <div class="modal-grid">
-      <div><strong>Dónde vive:</strong> <span id="modal-habitat"></span></div>
-      <div><strong>Dieta:</strong> <span id="modal-dieta"></span></div>
-      <div><strong>Actividad:</strong> <span id="modal-actividad"></span></div>
-      <div><strong>Defensa / conducta:</strong> <span id="modal-conducta"></span></div>
-    </div>
-    <div id="modal-texto" class="modal-nota"></div>
-    <div style="margin-top:14px;">
-      <button id="btn-modo" type="button">Modo: Serio</button>
-    </div>
-  </dialog>
-
   <script>
-    const TIPOS_INSECTOS = [
-      "Todos",
-      "Hormigas",
-      "Mantis",
-      "Escarabajos",
-      "Chinches",
-      "Avispas y abejas",
-      "Mariposas y polillas",
-      "Chicharras",
-      "Libélulas",
-      "Saltamontes y grillos",
-      "Moscas y zancudos",
-      "Neurópteros"
+    const TIPOS = ["Todos", "Hormigas", "Mantis", "Escarabajos", "Chinches", "Avispas y abejas", "Mariposas"];
+    const BATCH_SIZE = 4;
+
+    const BASE = [
+      { tipo: "Hormigas", subgrupo: "Formicinae", nombre: "Camponotus chilensis", habitat: "Matorrales, bordes de bosque y bajo piedras (Chile).", nota: "Hormiga carpintera nativa; la Generala inicia colonia con obreras grandes." },
+      { tipo: "Hormigas", subgrupo: "Myrmicinae", nombre: "Solenopsis gayi", habitat: "Suelos pedregosos y matorral seco.", nota: "Defensiva con aguijón; recluta rápido." },
+      { tipo: "Hormigas", subgrupo: "Formicinae", nombre: "Brachymyrmex patagonicus", habitat: "Hojarasca, corteza y zonas intervenidas.", nota: "Diminuta, ligada a mielada." },
+      { tipo: "Mantis", subgrupo: "Mantodea", nombre: "Coptopteryx gayi", habitat: "Arbustos, zarzas y huertos.", nota: "Depredadora por emboscada con patas raptoras." },
+      { tipo: "Escarabajos", subgrupo: "Coleoptera", nombre: "Chiasognathus grantii", habitat: "Bosques templados de Nothofagus.", nota: "Machos con mandíbulas grandes." },
+      { tipo: "Chinches", subgrupo: "Hemiptera", nombre: "Chinche de monte sp.", habitat: "Ramas y bordes de río.", nota: "Fitófaga con olor defensivo." },
+      { tipo: "Avispas y abejas", subgrupo: "Hymenoptera", nombre: "Bombus dahlbomii", habitat: "Bosques nativos y flores del sur.", nota: "Abejorro nativo de gran tamaño." },
+      { tipo: "Mariposas", subgrupo: "Lepidoptera", nombre: "Vanessa carye", habitat: "Valles, caminos y laderas.", nota: "Vuelo diurno; larvas en malváceas." },
+      { tipo: "Crustacea", subgrupo: "Excluido", nombre: "Armadillidium vulgare", habitat: "Excluido", nota: "No es insecto." }
     ];
 
-    const BATCH_SIZE = 6;
+    const datos = BASE.filter((x) => TIPOS.includes(x.tipo) && !/armadillidium\s+vulgare/i.test(x.nombre));
 
-    // Base manual mínima
-    const CATALOGO_BRUTO = [
-      {
-        tipo: "Hormigas",
-        subgrupo: "Formicinae",
-        nombre: "Camponotus chilensis",
-        habitat: "Chile y zonas limítrofes; matorrales, bordes de bosque, troncos caídos y bajo rocas.",
-        dieta: "Mielada de pulgones, néctar y pequeños artrópodos.",
-        actividad: "Diurna y crepuscular; colonias con Generala monógina o de pocas reinas.",
-        conducta: "Obreras grandes con reflejos dorados; defienden el nido con mordida y ácido fórmico.",
-        nota: "Hormiga carpintera nativa de gran porte; muy útil para observar forrajeo en laderas.",
-        meme: "La Generala del cerro: camina como si el tronco fuera escritura pública.",
-        img: ""
-      },
-      {
-        tipo: "Hormigas",
-        subgrupo: "Myrmicinae",
-        nombre: "Solenopsis gayi",
-        habitat: "Chile central y sur; suelos pedregosos, caminos secos y matorral.",
-        dieta: "Omnívora: insectos, semillas, carroña y exudados dulces.",
-        actividad: "Diurna en días templados; nidos discretos bajo piedras.",
-        conducta: "Reclutamiento rápido y aguijón activo ante perturbaciones.",
-        nota: "Hormiga nativa de carácter defensivo; conviene manipular el entorno con pinzas.",
-        meme: "Chica, rápida y cero paciencia si le corres la piedra.",
-        img: ""
-      },
-      {
-        tipo: "Hormigas",
-        subgrupo: "Formicinae",
-        nombre: "Brachymyrmex patagonicus",
-        habitat: "Cono Sur y zonas templadas; hojarasca, corteza suelta y bordes urbanos.",
-        dieta: "Mielada de hemípteros y restos orgánicos finos.",
-        actividad: "Continua bajo cubierta; tolerante a humedad.",
-        conducta: "Sin aguijón funcional; dispersión rápida.",
-        nota: "Especie diminuta frecuente en hojarasca y maceteros.",
-        meme: "Modo sigilo: pasa donde ni el polvo cabe.",
-        img: ""
+    const grilla = document.getElementById("grilla");
+    const filtrosEl = document.getElementById("filtros");
+    const buscarEl = document.getElementById("buscar");
+    const estadoEl = document.getElementById("estado");
+    const btnMas = document.getElementById("btn-mas");
+
+    let tipoActual = "Todos";
+    let lista = [];
+    let cursor = 0;
+
+    function tarjeta(item) {
+      const el = document.createElement("article");
+      el.className = "card";
+      el.innerHTML = `
+        <span class="tag">${item.tipo} · ${item.subgrupo}</span>
+        <h2>${item.nombre}</h2>
+        <p><strong>Dónde vive:</strong> ${item.habitat}</p>
+        <p>${item.nota}</p>
+      `;
+      return el;
+    }
+
+    function cargarLote() {
+      const trozo = lista.slice(cursor, cursor + BATCH_SIZE);
+      const frag = document.createDocumentFragment();
+      for (const item of trozo) frag.appendChild(tarjeta(item));
+      grilla.appendChild(frag);
+      cursor += trozo.length;
+
+      const restan = Math.max(0, lista.length - cursor);
+      estadoEl.textContent = `Mostrando ${Math.min(cursor, lista.length)} de ${lista.length} (${tipoActual})`;
+      btnMas.disabled = restan === 0;
+      btnMas.textContent = restan ? `Mostrar más (${Math.min(BATCH_SIZE, restan)} restantes)` : "Todo cargado";
+    }
+
+    function filtrar() {
+      const q = buscarEl.value.trim().toLowerCase();
+      lista = datos.filter((x) => {
+        const okTipo = tipoActual === "Todos" || x.tipo === tipoActual;
+        const okTexto = !q || `${x.nombre} ${x.tipo} ${x.subgrupo} ${x.habitat} ${x.nota}`.toLowerCase().includes(q);
+        return okTipo && okTexto;
+      });
+      grilla.textContent = "";
+      cursor = 0;
+      cargarLote();
+    }
+
+    function dibujarFiltros() {
+      filtrosEl.textContent = "";
+      for (const t of TIPOS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = t;
+        if (t === tipoActual) b.classList.add("active");
+        b.addEventListener("click", () => {
+          tipoActual = t;
+          dibujarFiltros();
+          filtrar();
+        });
+        filtrosEl.appendChild(b);
       }
-    ];
+    }
 
-    // Robot que arma y fusiona el resto de especies sin duplicar ni colgar la vista
-    const RobotCatalogo = (() => {
-      const SEMILLAS_EXTRA = [
-        ["Hormigas", "Dolichoderinae", "Dorymyrmex sp.", "Suelos abiertos y soleados", "Néctar, carroña y micro-presas", "Diurna muy rápida", "Excavación veloz y huida", "Corredora de senderos secos.", "Corre como si le cobraran arriendo."],
-        ["Hormigas", "Ponerinae", "Pachycondyla sp.", "Suelos húmedos y madera blanda", "Artrópodos depredados", "Crepuscular y nocturna", "Mandíbulas potentes y aguijón", "Depredadora solitaria de alta precisión.", "Cero dulcecitos, puro respeto."],
-        ["Mantis", "Mantodea", "Coptopteryx gayi", "Matorrales, huertos y pastizales", "Insectívora estricta", "Diurna y vespertina", "Patas raptoras y camuflaje", "Mantis nativa clásica de emboscada.", "La que reza antes de cobrar."],
-        ["Mantis", "Mantodea", "Mantis religiosa", "Praderas templadas y bordes de cultivo", "Moscas, polillas y grillos", "Diurna", "Postura de amenaza con alas", "Presente en zonas templadas antropizadas.", "Modo estatua con mira telescópica."],
-        ["Escarabajos", "Coleoptera · Lucanidae", "Chiasognathus grantii", "Bosques de Nothofagus", "Savia y jugos vegetales", "Diurna en verano", "Mandíbulas grandes en machos", "Coleóptero icónico del bosque templado.", "Tenazas de taller con alas."],
-        ["Escarabajos", "Coleoptera · Coccinellidae", "Eriopis connexa", "Cultivos, huertos y malezas", "Pulgones y ácaros", "Diurna", "Sangrado reflejo y color de advertencia", "Aliada natural contra colonias de pulgones.", "Patrulla anti-pulgones del huerto."],
-        ["Chinches", "Hemiptera · Pentatomidae", "Chinche de monte sp.", "Arbustos y bordes de río", "Savia de brotes y frutos", "Diurna", "Olor defensivo", "Hemíptero de escudo dorsal marcado.", "Dejó olor a campo por tres cuadras."],
-        ["Chinches", "Hemiptera · Reduviidae", "Chinche asesina sp.", "Cortezas, piedras y matorral", "Depredadora de otros insectos", "Crepuscular", "Rostro picador especializado", "Cazadora silenciosa de presas blandas.", "Francotiradora del tronco."],
-        ["Avispas y abejas", "Hymenoptera · Apidae", "Bombus dahlbomii", "Bosques nativos y bordes floridos", "Néctar y polen", "Diurna", "Zumbido de vibración", "Abejorro nativo de gran tamaño.", "Pelota de felpa con motor."],
-        ["Avispas y abejas", "Hymenoptera · Vespidae", "Polistes sp.", "Aleros, ramas y matorrales", "Orugas y néctar", "Diurna", "Defensa colonial del panal", "Avispa papelera de nido abierto.", "Arquitecta de cartón con aguijón."],
-        ["Mariposas y polillas", "Lepidoptera · Nymphalidae", "Vanessa carye", "Valles, laderas y caminos", "Néctar (adultos) / malvas (larvas)", "Diurna", "Vuelo rápido y asoleamiento", "Mariposa común de primavera y verano.", "Nunca se queda quieta para la foto."],
-        ["Mariposas y polillas", "Lepidoptera · Pieridae", "Tatochila autodice", "Campos abiertos y cerros", "Néctar y crucíferas", "Diurna", "Planeo y cambio de rumbo", "Blanca frecuente en zonas templadas.", "Comprobante blanco del cerro."],
-        ["Chicharras", "Hemiptera · Cicadidae", "Tettigades chilensis", "Laderas secas y espinos", "Savia de tallos y raíces", "Diurna calurosa", "Canto estridente del macho", "Marca acústica del verano seco.", "Alarma solar sin apagar."],
-        ["Libélulas", "Odonata · Anisoptera", "Rhionaeschna variegata", "Ríos, esteros y hum
+    buscarEl.addEventListener("input", filtrar);
+    btnMas.addEventListener("click", cargarLote);
+
+    dibujarFiltros();
+    filtrar();
+  </script>
+</body>
+</html>
