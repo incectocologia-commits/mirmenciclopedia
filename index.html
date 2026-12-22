@@ -1,2140 +1,491 @@
- <!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mirmenciclopedia</title>
-  <meta name="description" content="Enciclopedia de hormigas, géneros de Formicidae, fichas de especies y ajedrez temático." />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirmenciclopedia — Catálogo de hormigas y mirmecología</title>
+  <meta name="description" content="Enciclopedia enfocada en hormigas, especies, castas y observaciones de campo.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'self';">
+  <link rel="canonical" href="https://TU-USUARIO.github.io/mirmenciclopedia/">
   <style>
     :root {
-      --bg: #0f1217;
-      --panel: #171b22;
-      --panel-2: #1f2530;
-      --text: #f3f6fa;
-      --muted: #9aa5b8;
-      --accent: #ff6a00;
-      --accent-text: #111318;
-      --border: #2a3140;
-      --ok: #2ecc71;
-      --warn: #f1c40f;
+      --bg: #0f1411;
+      --panel: #18211b;
+      --ink: #eef4ef;
+      --muted: #a6b7aa;
+      --accent: #49b675;
+      --warn: #e5b84b;
+      --err: #e06c75;
+      --border: #2a3a30;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
+      color: var(--ink);
+      line-height: 1.5;
     }
 
-    .contenedor {
-      max-width: 1040px;
+    .container {
+      width: min(1040px, 92vw);
       margin: 0 auto;
-      padding: 16px;
     }
 
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+    .site-header {
+      padding: 2rem 0 1.25rem;
+      border-bottom: 1px solid var(--border);
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.55rem;
+    .eyebrow {
+      margin: 0 0 0.25rem;
       color: var(--accent);
-      user-select: none;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
     }
 
-    .subtitulo {
-      margin: 2px 0 0;
-      color: var(--muted);
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); }
+    .subtitle { margin: 0.4rem 0 0; color: var(--muted); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.9rem;
+      margin: 1.5rem 0 0.75rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+
+    select, input {
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    .status-line { color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0 1rem; }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      content-visibility: auto;
+      contain-intrinsic-size: 600px;
+    }
+
+    .species-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .species-card h3 { margin: 0; font-size: 1.1rem; }
+    .species-meta { margin: 0; color: var(--accent); font-size: 0.85rem; }
+    .species-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    .species-card a {
+      margin-top: auto;
+      color: var(--ink);
+      text-decoration: underline;
       font-size: 0.9rem;
     }
 
-    .bloque {
-      background: var(--panel);
-      border: 1px solid var(--border);
+    .actions { display: flex; justify-content: center; padding: 1.75rem 0 1.5rem; }
+
+    .btn {
+      padding: 0.75rem 1.4rem;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #08120c;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .audit-box {
+      margin: 0 0 3rem;
+      padding: 1rem;
       border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      background: #121915;
     }
 
-    .titulo-bloque {
-      margin: 0 0 8px;
-      font-size: 1rem;
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .fila {
+    .audit-head {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .fila:last-child { margin-bottom: 0; }
-
-    input[type="text"],
-    input[type="email"],
-    input[type="url"],
-    input[type="search"],
-    textarea,
-    select {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.88rem;
-      font-family: inherit;
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      resize: vertical;
-    }
-
-    button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.86rem;
-      cursor: pointer;
-    }
-
-    button.primario {
-      background: var(--accent);
-      color: var(--accent-text);
-      border: none;
-      font-weight: 700;
-    }
-
-    button.primario:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    button.activo {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .chip {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-
-    .chip:hover { border-color: var(--accent); }
-
-    .respuesta {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
-    }
-
-    .respuesta p { margin: 0 0 6px; }
-    .respuesta p:last-child { margin-bottom: 0; }
-
-    .mensaje {
-      font-size: 0.85rem;
-      color: var(--muted);
-      min-height: 1.2em;
-    }
-
-    .mensaje.error { color: #ff8a80; font-weight: 600; }
-    .mensaje.ok { color: #8ef5b8; font-weight: 600; }
-
-    .advertencia {
-      display: none;
-      background: rgba(241, 196, 15, 0.12);
-      border: 1px solid var(--warn);
-      color: #ffe885;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 14px;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .feed-otros {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .feed-otros ul {
-      margin: 6px 0 0;
-      padding-left: 20px;
-      font-size: 0.88rem;
-    }
-
-    .feed-otros li { margin-bottom: 4px; color: #d7ffe7; }
-
-    .lista-opiniones {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .opinion-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.86rem;
-    }
-
-    .opinion-meta {
-      display: flex;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
     }
 
-    .lista {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
-      gap: 12px;
-    }
+    .audit-head h2 { margin: 0; font-size: 1rem; }
+    .audit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-    .carta {
+    .btn-ghost {
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .lienzo-especie {
-      width: 100%;
-      height: 170px;
-      display: block;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #1f2530;
-    }
-
-    .especie {
-      font-style: italic;
-      font-weight: 700;
-      font-size: 1.04rem;
-    }
-
-    .fila-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .badge-sub {
-      align-self: flex-start;
-      background: var(--panel-2);
-      color: var(--accent);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .badge-aspecto {
-      align-self: flex-start;
-      background: rgba(142, 245, 184, 0.1);
-      color: #8ef5b8;
-      border: 1px solid rgba(142, 245, 184, 0.35);
-      border-radius: 6px;
-      padding: 2px 8px;
-      font-size: 0.75rem;
-      font-weight: 600;
-    }
-
-    .dato { margin: 0; font-size: 0.84rem; color: #d6dde8; }
-
-    .descubridor {
-      font-size: 0.84rem;
-      color: #8ef5b8;
-      font-weight: 600;
-      margin-top: 4px;
-    }
-
-    .sub { font-size: 0.82rem; color: var(--muted); }
-
-    /* Modo Pantalla Completa para Ajedrez */
-    #seccionAjedrez.pantalla-completa {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      margin: 0;
-      border-radius: 0;
-      border: none;
-      background: var(--bg);
-      overflow-y: auto;
-      padding: 14px;
-      display: flex !important;
-      flex-direction: column;
-    }
-
-    #seccionAjedrez.pantalla-completa .ajedrez-wrap {
-      grid-template-columns: minmax(0, min(92vw, 72vh)) minmax(260px, 380px);
-      justify-content: center;
-      align-items: center;
-      margin: auto 0;
-    }
-
-    @media (max-width: 820px) {
-      #seccionAjedrez.pantalla-completa .ajedrez-wrap {
-        grid-template-columns: minmax(0, min(94vw, 68vh));
-      }
-    }
-
-    #seccionAjedrez.pantalla-completa .pieza-svg {
-      max-width: 42px;
-    }
-
-    #seccionAjedrez.pantalla-completa .pieza-genero {
-      font-size: 0.62rem;
-    }
-
-    .ajedrez-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 448px) 1fr;
-      gap: 14px;
-      align-items: start;
-    }
-
-    @media (max-width: 720px) {
-      .ajedrez-wrap { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    .recuadro-tablero {
-      background: var(--panel-2);
-      border: 2px solid var(--accent);
-      border-radius: 12px;
-      padding: 8px;
-      width: 100%;
-      max-width: 100%;
-    }
-
-    .tablero-ajedrez {
-      display: grid;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-      grid-template-rows: repeat(8, minmax(0, 1fr));
-      width: 100%;
-      max-width: 100%;
-      aspect-ratio: 1 / 1;
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    .casilla {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-width: 0;
-      min-height: 0;
-      width: 100%;
-      height: 100%;
-      padding: 1px;
-      border: none;
-      border-radius: 0;
+      color: var(--ink);
+      font-size: 0.85rem;
       cursor: pointer;
-      font-size: 0.72rem;
-      line-height: 1.05;
-      text-align: center;
-      overflow: hidden;
     }
 
-    .casilla.clara { background: #262e3d; color: #f3f6fa; }
-    .casilla.oscura { background: #161b24; color: #f3f6fa; }
-    .casilla.seleccionada { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
-    .casilla.valida { box-shadow: inset 0 0 0 2px #2ecc71; background: #1e352a; }
-    .casilla.valida-captura { box-shadow: inset 0 0 0 2px #ff8a80; background: #3b2025; }
-    .casilla.en-jaque { box-shadow: inset 0 0 0 3px #ff5252; background: #4a1c24; }
-    .casilla.bando-a { border-bottom: 2px solid #8ef5b8; }
-    .casilla.bando-b { border-bottom: 2px solid #ff8c3b; }
-
-    .pieza-svg { width: 72%; max-width: 30px; height: auto; display: block; }
-    .pieza-genero { font-size: 0.48rem; color: var(--muted); max-width: 96%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .audit-list { margin: 0; padding-left: 1.2rem; font-size: 0.88rem; }
+    .audit-ok { color: var(--accent); }
+    .audit-warn { color: var(--warn); }
+    .audit-err { color: var(--err); }
   </style>
 </head>
 <body>
-  <div class="contenedor">
-    <header>
-      <div>
-        <h1 id="tituloApp" title="Tip: prueba escribir 'reina' o 'ajedrez'">Mirmenciclopedia</h1>
-        <p class="subtitulo">Enciclopedia: fichas completas, aspectos por género y preguntas de mirmecología</p>
-      </div>
-    </header>
+  <header class="site-header">
+    <div class="container">
+      <p class="eyebrow">Archivo de campo</p>
+      <h1>Mirmenciclopedia</h1>
+      <p class="subtitle">Clasificación por especie, fichas limpias, carga por lotes y chequeo de errores.</p>
+    </div>
+  </header>
 
-    <section id="seccionEasterEggsJugador" class="bloque" style="display: none;">
-      <h2 class="titulo-bloque">✨ Tus Easter Eggs Desbloqueados (Elección directa)</h2>
-      <div id="botonesEasterEggsJugador" class="fila"></div>
+  <main class="container">
+    <section class="controls" aria-label="Filtros del catálogo">
+      <label class="field">
+        <span>Especie / grupo</span>
+        <select id="species-filter"></select>
+      </label>
+
+      <label class="field">
+        <span>Buscar</span>
+        <input id="species-search" type="search" placeholder="Ej. Camponotus, Generala, nido..." autocomplete="off">
+      </label>
     </section>
 
-    <section class="bloque">
-      <h2 class="titulo-bloque">💬 Preguntas sobre hormigas y mirmecología</h2>
-      <div class="chips" id="chipsPreguntas">
-        <button type="button" class="chip" data-p="¿Cómo fundan colonia las reinas?">Fundación de colonia</button>
-        <button type="button" class="chip" data-p="¿Cómo funcionan las feromonas y rastros?">Feromonas y rastros</button>
-        <button type="button" class="chip" data-p="¿Cuáles son las etapas de la cría?">Etapas de la cría</button>
-        <button type="button" class="chip" data-p="¿Qué comen las Camponotus chilensis?">Dieta Camponotus</button>
-        <button type="button" class="chip" data-p="¿Cómo manejan humedad y defensa?">Humedad y defensa</button>
-      </div>
-      <div class="fila">
-        <input id="inputPregunta" type="text" placeholder="Escribe tu pregunta sobre hormigas o especies..." style="flex: 1; min-width: 240px;" />
-        <button id="btnResponderPregunta" type="button" class="primario">Responder</button>
-      </div>
-      <div id="respuestaPregunta" class="respuesta">
-        <p>Escribe una pregunta o toca un tema rápido para ver la respuesta.</p>
-      </div>
+    <p id="species-count" class="status-line" aria-live="polite"></p>
+    <section id="species-list" class="catalog-grid" aria-label="Fichas"></section>
 
-      <div class="feed-otros">
-        <strong>🤝 Descubrimientos de otros jugadores:</strong>
-        <ul id="listaOtros"></ul>
-      </div>
-    </section>
+    <div class="actions">
+      <button id="load-more-btn" class="btn" type="button" hidden>Mostrar más</button>
+    </div>
 
-    <section class="bloque">
-      <div class="fila">
-        <input id="inputEndpoint" type="url" placeholder="URL de base compartida (opcional)" style="flex: 1; min-width: 240px;" />
-        <button id="btnGuardarEndpoint" type="button">Conectar base</button>
-        <button id="btnSincronizar" type="button" class="primario">Sincronizar</button>
-      </div>
-      <div class="fila">
-        <input id="inputCorreo" type="email" placeholder="Tu correo" />
-        <input id="inputApodo" type="text" placeholder="Tu apodo" maxlength="24" />
-        <button id="btnVincular" type="button">Vincular identidad</button>
-        <button id="btnFiltroOtros" type="button">Ver: Solo otros jugadores</button>
-      </div>
-      <div id="msgEstado" class="mensaje">Listo para usar.</div>
-    </section>
-
-    <section class="bloque">
-      <h2 class="titulo-bloque">🔍 Buscador y filtro por género</h2>
-      <div class="fila">
-        <input id="inputFiltro" type="search" placeholder="Buscar por especie, género, subfamilia, dieta, nido o jugador..." style="flex: 1; min-width: 220px;" />
-        <select id="selectGenero" aria-label="Filtrar por género">
-          <option value="">Todos los géneros</option>
-        </select>
-        <button id="btnBuscar" type="button" class="primario">Buscar</button>
-        <button id="btnLimpiarFiltros" type="button">Limpiar filtros</button>
-      </div>
-    </section>
-
-    <section id="seccionAjedrez" class="bloque" style="display: none;">
-      <div class="fila" style="justify-content: space-between;">
-        <h2 class="titulo-bloque" style="margin: 0;">♟️ Easter Egg: Ajedrez de Géneros de Formicidae</h2>
-        <button id="btnPantallaCompletaAjedrez" type="button">⛶ Pantalla completa</button>
-      </div>
-      <div class="fila">
-        <button id="btnModo2J" type="button" class="activo">👥 2 Jugadores</button>
-        <button id="btnModoIA" type="button">🤖 Contra la Máquina</button>
-      </div>
-      <p id="estadoAjedrez" class="sub" style="margin: 0 0 10px;">Reglas reales de ajedrez con géneros de Formicidae. Toca una hormiga y luego una casilla válida.</p>
-      <div class="ajedrez-wrap">
-        <div class="recuadro-tablero">
-          <div id="tableroAjedrez" class="tablero-ajedrez" role="grid" aria-label="Tablero de ajedrez de hormigas"></div>
-        </div>
-        <div class="respuesta">
-          <p><strong>Elegir género para pieza seleccionada o bando:</strong></p>
-          <div class="fila" style="margin-top: 6px;">
-            <select id="selectGeneroAjedrez" aria-label="Elegir género para el aspecto de la pieza"></select>
-            <button id="btnAplicarGeneroPieza" type="button" class="primario">Aplicar a pieza</button>
-            <button id="btnAplicarGeneroBando" type="button">Aplicar a turno actual</button>
-          </div>
-          <p style="margin-top: 10px;"><strong>Movimientos reales de ajedrez por género:</strong></p>
-          <p class="dato">👑R <strong><em>Camponotus</em> (Rey):</strong> 1 casilla en cualquier dirección.</p>
-          <p class="dato">🛡️D <strong><em>Pogonomyrmex</em> (Dama):</strong> filas, columnas y diagonales sin límite.</p>
-          <p class="dato">🧱T <strong><em>Formica</em> / <em>Lasius</em> (Torre):</strong> filas y columnas sin límite.</p>
-          <p class="dato">⚡A <strong><em>Linepithema</em> / <em>Temnothorax</em> (Alfil):</strong> diagonales sin límite.</p>
-          <p class="dato">🏃C <strong><em>Odontomachus</em> / <em>Myrmica</em> (Caballo):</strong> salto en "L" (2+1), puede saltar piezas.</p>
-          <p class="dato">🐜P <strong><em>Pheidole</em> / <em>Solenopsis</em> (Peón):</strong> avanza 1 casilla (2 desde salida), come 1 en diagonal; corona a Dama (<em>Pogonomyrmex</em>).</p>
-          <div class="fila" style="margin-top: 10px;">
-            <button id="btnReiniciarAjedrez" type="button" class="primario">Reiniciar tablero</button>
-            <button id="btnCerrarAjedrez" type="button">Cerrar ajedrez</button>
-          </div>
+    <section class="audit-box" aria-label="Detector de errores">
+      <div class="audit-head">
+        <h2>Detector de errores (solo para ti)</h2>
+        <div class="audit-actions">
+          <button id="run-audit-btn" class="btn-ghost" type="button">Revisar ahora</button>
+          <button id="run-tests-btn" class="btn-ghost" type="button">Probar capas (4)</button>
+          <button id="clear-audit-btn" class="btn-ghost" type="button">Limpiar</button>
         </div>
       </div>
+      <ul id="audit-list" class="audit-list"></ul>
     </section>
-
-    <section class="bloque">
-      <h2 class="titulo-bloque">🤖 Máquina de especies</h2>
-      <div class="fila">
-        <input id="inputEspecie" type="text" placeholder="Especie (ej: Camponotus chilensis)" style="flex: 1; min-width: 200px;" />
-        <input id="inputSubfamilia" type="text" placeholder="Subfamilia (opcional)" />
-        <input id="inputAlimentacion" type="text" placeholder="Alimentación" />
-        <input id="inputVuelo" type="text" placeholder="Vuelo nupcial" />
-        <input id="inputUbicacion" type="text" placeholder="Ubicación" />
-        <input id="inputNido" type="text" placeholder="Nido / notas" />
-        <button id="btnAgregarEspecie" type="button" class="primario">Guardar especie</button>
-      </div>
-      <div class="fila">
-        <button id="btnGen100" type="button">+100 especies</button>
-        <button id="btnGen1000" type="button">+1.000 especies</button>
-        <span id="contadorMostradas" class="sub">Mostrando todas las cartas</span>
-      </div>
-    </section>
-
-    <div id="advertenciaRendimiento" class="advertencia" role="alert"></div>
-    <main id="listaCartas" class="lista"></main>
-
-    <section class="bloque" style="margin-top: 14px;">
-      <h2 class="titulo-bloque">📬 Buzón de opiniones e ideas</h2>
-      <p class="sub" style="margin: 0 0 8px;">¿Se te ocurre qué agregar a Mirmenciclopedia, qué especie sumar o qué mejorar?</p>
-      <div class="fila">
-        <input id="inputAutorOpinion" type="text" placeholder="Tu nombre o apodo (opcional)" maxlength="24" />
-        <button id="btnEnviarOpinion" type="button" class="primario">Enviar opinión</button>
-        <button id="btnLimpiarOpiniones" type="button">Borrar opiniones</button>
-      </div>
-      <textarea id="inputTextoOpinion" placeholder="Escribe aquí tu idea o sugerencia..." maxlength="300"></textarea>
-      <div id="msgOpinion" class="mensaje" style="margin-top: 6px;"></div>
-      <div id="listaOpiniones" class="lista-opiniones"></div>
-    </section>
-  </div>
+  </main>
 
   <script>
-    const UMBRAL_ADVERTENCIA = 200;
-    const CLAVE_FICHAS = "mirmenciclopedia_fichas_v36";
-    const CLAVE_ENDPOINT = "mirmenciclopedia_endpoint_v36";
-    const CLAVE_IDENTIDADES = "mirmenciclopedia_identidades_v36";
-    const CLAVE_SESION = "mirmenciclopedia_sesion_v36";
-    const CLAVE_EGGS = "mirmenciclopedia_eggs_v36";
-    const CLAVE_OPINIONES = "mirmenciclopedia_opiniones_v36";
-    const INSULTOS = ["weon", "hueon", "ctm", "culiao", "ql", "maricon", "puta", "mierda", "idiota", "tonto", "pendejo", "estupido"];
+    const BATCH_SIZE = 8;
 
-    const GENEROS = [
-      ["Camponotus", "Formicinae"],
-      ["Pheidole", "Myrmicinae"],
-      ["Temnothorax", "Myrmicinae"],
-      ["Strumigenys", "Myrmicinae"],
-      ["Formica", "Formicinae"],
-      ["Myrmica", "Myrmicinae"],
-      ["Lasius", "Formicinae"],
-      ["Aphaenogaster", "Myrmicinae"],
-      ["Monomorium", "Myrmicinae"],
-      ["Crematogaster", "Myrmicinae"],
-      ["Nylanderia", "Formicinae"],
-      ["Tapinoma", "Dolichoderinae"],
-      ["Linepithema", "Dolichoderinae"],
-      ["Pogonomyrmex", "Myrmicinae"],
-      ["Solenopsis", "Myrmicinae"],
-      ["Odontomachus", "Ponerinae"]
-    ];
+    const MirmSecurity = (() => {
+      const ALLOWED_PROTOCOLS = new Set(["https:", "http:"]);
+      const MAX_TEXT_LEN = 4000;
 
-    const ASPECTOS_POR_GENERO = {
-      Camponotus: {
-        sigla: "R", icono: "👑", rol: "Rey", movimiento: "rey", escala: 1.08, detalle: "corona",
-        color: "#ff9e2c", acento: "#ffe082", gasterForma: "oval", mandibula: "corta", rasgo: "Cuerpo robusto y pilosidad dorada"
-      },
-      Pogonomyrmex: {
-        sigla: "D", icono: "🛡️", rol: "Dama", movimiento: "dama", escala: 1.02, detalle: "escudo",
-        color: "#ff5722", acento: "#ffccbc", gasterForma: "robusto", mandibula: "cosechadora", rasgo: "Tórax fuerte y perfil cosechador"
-      },
-      Formica: {
-        sigla: "T", icono: "🧱", rol: "Torre", movimiento: "torre", escala: 0.98, detalle: "bloque",
-        color: "#e53935", acento: "#ffcdd2", gasterForma: "oval", mandibula: "media", rasgo: "Gáster oscuro y porte firme"
-      },
-      Lasius: {
-        sigla: "T", icono: "🪵", rol: "Torre", movimiento: "torre", escala: 0.94, detalle: "bloque",
-        color: "#8d6e63", acento: "#d7ccc8", gasterForma: "redondo", mandibula: "corta", rasgo: "Tonos pardos y patas ágiles"
-      },
-      Linepithema: {
-        sigla: "A", icono: "⚡", rol: "Alfil", movimiento: "alfil", escala: 0.92, detalle: "chispa",
-        color: "#4fc3f7", acento: "#e1f5fe", gasterForma: "aguzado", mandibula: "fina", rasgo: "Silueta esbelta y paso veloz"
-      },
-      Temnothorax: {
-        sigla: "A", icono: "🌿", rol: "Alfil", movimiento: "alfil", escala: 0.88, detalle: "chispa",
-        color: "#81c784", acento: "#e8f5e9", gasterForma: "oval", mandibula: "corta", rasgo: "Talla compacta y escultura suave"
-      },
-      Odontomachus: {
-        sigla: "C", icono: "🏃", rol: "Caballo", movimiento: "caballo", escala: 0.98, detalle: "salto",
-        color: "#ba68c8", acento: "#f3e5f5", gasterForma: "alargado", mandibula: "trampa", rasgo: "Mandíbulas largas tipo trampa"
-      },
-      Myrmica: {
-        sigla: "C", icono: "🦘", rol: "Caballo", movimiento: "caballo", escala: 0.92, detalle: "salto",
-        color: "#ffb74d", acento: "#fff3e0", gasterForma: "oval", mandibula: "media", rasgo: "Nudo peciolar marcado y tono ámbar"
-      },
-      Pheidole: {
-        sigla: "P", icono: "🐜", rol: "Peón", movimiento: "peon", escala: 0.82, detalle: "obrera",
-        color: "#8ef5b8", acento: "#e8f5e9", gasterForma: "redondo", mandibula: "media", rasgo: "Obrera ágil con casta mayor"
-      },
-      Solenopsis: {
-        sigla: "P", icono: "🔥", rol: "Peón", movimiento: "peon", escala: 0.82, detalle: "obrera",
-        color: "#ff7043", acento: "#fbe9e7", gasterForma: "redondo", mandibula: "corta", rasgo: "Coloración rojiza y patrón compacto"
-      },
-      Strumigenys: {
-        sigla: "A", icono: "🔬", rol: "Alfil", movimiento: "alfil", escala: 0.88, detalle: "chispa",
-        color: "#4dd0e1", acento: "#e0f7fa", gasterForma: "corazon", mandibula: "trampa", rasgo: "Cabeza cordiforme y mandíbulas finas"
-      },
-      Aphaenogaster: {
-        sigla: "T", icono: "🌾", rol: "Torre", movimiento: "torre", escala: 0.96, detalle: "bloque",
-        color: "#d4e157", acento: "#f9fbe7", gasterForma: "alargado", mandibula: "media", rasgo: "Patas largas y tórax estilizado"
-      },
-      Monomorium: {
-        sigla: "P", icono: "✨", rol: "Peón", movimiento: "peon", escala: 0.84, detalle: "obrera",
-        color: "#ffd54f", acento: "#fffde7", gasterForma: "oval", mandibula: "corta", rasgo: "Cuerpo pequeño y brillante"
-      },
-      Crematogaster: {
-        sigla: "A", icono: "🫀", rol: "Alfil", movimiento: "alfil", escala: 0.93, detalle: "chispa",
-        color: "#f06292", acento: "#fce4ec", gasterForma: "corazon", mandibula: "corta", rasgo: "Gáster acorazonado móvil hacia arriba"
-      },
-      Nylanderia: {
-        sigla: "C", icono: "🌫️", rol: "Caballo", movimiento: "caballo", escala: 0.9, detalle: "salto",
-        color: "#90caf9", acento: "#e3f2fd", gasterForma: "oval", mandibula: "fina", rasgo: "Antenas largas y movimiento rápido"
-      },
-      Tapinoma: {
-        sigla: "A", icono: "🧭", rol: "Alfil", movimiento: "alfil", escala: 0.9, detalle: "chispa",
-        color: "#a1887f", acento: "#efebe9", gasterForma: "chatos", mandibula: "corta", rasgo: "Gáster bajo y rastros químicos marcados"
-      }
-    };
-
-    const ASPECTO_POR_DEFECTO = {
-      sigla: "P", icono: "🐜", rol: "Peón", movimiento: "peon", escala: 0.9, detalle: "obrera",
-      color: "#ff6a00", acento: "#ffd180", gasterForma: "oval", mandibula: "media", rasgo: "Morfología general de Formicidae"
-    };
-
-    function obtenerAspectoGenero(especie) {
-      const gen = obtenerGenero(especie);
-      if (!gen) return ASPECTO_POR_DEFECTO;
-      const claveExacta = Object.keys(ASPECTOS_POR_GENERO).find((k) => norm(k) === norm(gen));
-      return claveExacta ? ASPECTOS_POR_GENERO[claveExacta] : ASPECTO_POR_DEFECTO;
-    }
-
-    const EPITETOS = [
-      "australis", "borealis", "montana", "silvestris", "campestris",
-      "nigra", "rufa", "flavipes", "pallida", "cursor",
-      "punctata", "striata", "bicolor", "gracilis", "robusta",
-      "humilis", "arboricola", "terricola", "saxicola", "pratensis"
-    ];
-
-    const TEMAS_MIRME = [
-      {
-        claves: ["comer", "comen", "alimentacion", "dieta", "melaza", "nectar", "proteina", "trofalaxia", "semilla"],
-        texto: "Las colonias combinan azúcares/néctar/melaza para energía de obreras y proteínas/semillas para larvas y reina; muchas reparten alimento por trofalaxia."
-      },
-      {
-        claves: ["vuelo", "nupcial", "alados", "reina", "reinas", "macho", "apareamiento"],
-        texto: "El vuelo nupcial reúne alados en días con buena temperatura, humedad y poco viento; tras fecundarse, la reina pierde las alas y busca refugio."
-      },
-      {
-        claves: ["fundan", "fundacion", "colonia", "claustral", "semiclaustral"],
-        texto: "En fundación claustral la reina alimenta a las primeras larvas con reservas corporales; en semiclaustral sale a buscar comida para ellas."
-      },
-      {
-        claves: ["feromonas", "rastro", "rastros", "comunicacion", "quimica"],
-        texto: "Se orientan y comunican mediante feromonas (de rastro, alarma y reconocimiento) y contacto antenal."
-      },
-      {
-        claves: ["cria", "huevo", "huevos", "larva", "larvas", "pupa", "pupas", "capullo"],
-        texto: "La cría pasa por huevo, larva y pupa (con o sin capullo según género), moviéndose entre cámaras según humedad y calor."
-      },
-      {
-        claves: ["nido", "nidos", "madera", "suelo", "piedra", "humedad", "defensa", "soldado"],
-        texto: "El nido mantiene cámaras con distintos niveles de humedad; los soldados o mayores ayudan en defensa y tareas pesadas según la especie."
-      }
-    ];
-
-    const FICHA_EASTER_EGG = {
-      especie: "Reina (Fundadora secreta)",
-      subfamilia: "Formicidae · Easter Egg",
-      info: "¡Encontraste el easter egg! La reina fundadora inicia la colonia tras el vuelo nupcial y cuida la primera cría.",
-      alimentacion: "Reservas propias en fundación claustral o alimento recolectado en semiclaustral.",
-      vueloNupcial: "Tras fecundarse, se desprende de las alas y busca refugio seguro.",
-      ubicacion: "Cualquier rincón de Mirmenciclopedia cuando escribes 'reina'.",
-      nido: "Cámara inicial protegida con humedad estable.",
-      apodo: "EasterEggMirme"
-    };
-
-    const MAPA_SUBFAMILIA = Object.fromEntries(GENEROS.map(([g, sf]) => [g.toLowerCase(), sf]));
-
-    const FICHAS_INICIALES = [
-      {
-        especie: "Camponotus chilensis",
-        subfamilia: "Formicinae",
-        info: "Hormiga carpintera grande de color negro brillante con pilosidad dorada en el gáster.",
-        alimentacion: "Omnívora: líquidos azucarados, melaza, néctar e insectos.",
-        vueloNupcial: "Primavera y comienzos de verano en días templados.",
-        ubicacion: "Chile (centro y sur) y sectores limítrofes de Argentina.",
-        nido: "Madera en descomposición, cortezas, grietas o bajo piedras y tierra húmeda.",
-        apodo: "ArchivoMirmeco"
-      },
-      {
-        especie: "Camponotus morosus",
-        subfamilia: "Formicinae",
-        info: "Especie nativa chilena frecuente en zonas abiertas y pedregosas con obreras polimórficas.",
-        alimentacion: "Omnívora: soluciones azucaradas, melaza y pequeños artrópodos.",
-        vueloNupcial: "Primavera a verano en jornadas soleadas.",
-        ubicacion: "Chile central y norte chico, cerros y matorrales.",
-        nido: "Bajo piedras, suelos compactados o cavidades protegidas.",
-        apodo: "ArchivoMirmeco"
-      },
-      {
-        especie: "Linepithema humile",
-        subfamilia: "Dolichoderinae",
-        info: "Hormiga argentina pequeña y muy activa, habitual en colonias poligínicas.",
-        alimentacion: "Omnívora: azúcares, melaza e insectos.",
-        vueloNupcial: "Primavera/verano, a menudo dentro del nido o en vuelos discretos.",
-        ubicacion: "Zonas templadas, jardines, valles y sectores urbanos.",
-        nido: "Nidos superficiales bajo maceteros, piedras, hojarasca o grietas.",
-        apodo: "ArchivoMirmeco"
-      },
-      {
-        especie: "Pogonomyrmex bispinosus",
-        subfamilia: "Myrmicinae",
-        info: "Hormiga cosechadora robusta de zonas abiertas y secas.",
-        alimentacion: "Granívora: semillas almacenadas e insectos complementarios.",
-        vueloNupcial: "Primavera a verano en días cálidos y secos.",
-        ubicacion: "Chile central y norte, laderas y matorral.",
-        nido: "Hormigueros en suelo o bajo piedras con cámaras secas y húmedas.",
-        apodo: "ArchivoMirmeco"
-      },
-      {
-        especie: "Solenopsis gayi",
-        subfamilia: "Myrmicinae",
-        info: "Hormiga pequeña de tonos rojizos o ámbar común en suelos y jardines.",
-        alimentacion: "Omnívora: melaza, néctar y pequeños insectos.",
-        vueloNupcial: "Primavera y verano en jornadas templadas.",
-        ubicacion: "Valles centrales, zonas agrícolas y áreas urbanas de Chile.",
-        nido: "Galerías en tierra o bajo piedras con humedad media.",
-        apodo: "ArchivoMirmeco"
-      }
-    ];
-
-    let endpointUrl = localStorage.getItem(CLAVE_ENDPOINT) || "";
-    let identidad = cargarSesion();
-    let soloOtros = false;
-    let generoSeleccionado = "";
-    let fichas = cargarFichas();
-    let correlativo = obtenerSiguienteCorrelativo(fichas);
-    let clicsTitulo = 0;
-    let ajedrezActivo = false;
-    let pantallaCompletaAjedrez = false;
-    let modoAjedrez = "2j";
-    let turnoAjedrez = "a";
-    let seleccionAjedrez = null;
-    let mensajeAjedrez = "";
-    let partidaTerminadaAjedrez = false;
-    let timerBotAjedrez = null;
-    let tableroAjedrezEstado = crearTableroInicial();
-    let eggsDesbloqueados = cargarEggs();
-    let opiniones = cargarOpiniones();
-
-    const tituloApp = document.getElementById("tituloApp");
-    const seccionEasterEggsJugador = document.getElementById("seccionEasterEggsJugador");
-    const botonesEasterEggsJugador = document.getElementById("botonesEasterEggsJugador");
-    const chipsPreguntas = Array.from(document.querySelectorAll("#chipsPreguntas .chip"));
-    const inputPregunta = document.getElementById("inputPregunta");
-    const btnResponderPregunta = document.getElementById("btnResponderPregunta");
-    const respuestaPregunta = document.getElementById("respuestaPregunta");
-    const listaOtros = document.getElementById("listaOtros");
-
-    const inputEndpoint = document.getElementById("inputEndpoint");
-    const btnGuardarEndpoint = document.getElementById("btnGuardarEndpoint");
-    const btnSincronizar = document.getElementById("btnSincronizar");
-    const inputCorreo = document.getElementById("inputCorreo");
-    const inputApodo = document.getElementById("inputApodo");
-    const btnVincular = document.getElementById("btnVincular");
-    const btnFiltroOtros = document.getElementById("btnFiltroOtros");
-    const msgEstado = document.getElementById("msgEstado");
-
-    const inputFiltro = document.getElementById("inputFiltro");
-    const selectGenero = document.getElementById("selectGenero");
-    const btnBuscar = document.getElementById("btnBuscar");
-    const btnLimpiarFiltros = document.getElementById("btnLimpiarFiltros");
-
-    const seccionAjedrez = document.getElementById("seccionAjedrez");
-    const btnPantallaCompletaAjedrez = document.getElementById("btnPantallaCompletaAjedrez");
-    const btnModo2J = document.getElementById("btnModo2J");
-    const btnModoIA = document.getElementById("btnModoIA");
-    const tableroAjedrezEl = document.getElementById("tableroAjedrez");
-    const estadoAjedrez = document.getElementById("estadoAjedrez");
-    const selectGeneroAjedrez = document.getElementById("selectGeneroAjedrez");
-    const btnAplicarGeneroPieza = document.getElementById("btnAplicarGeneroPieza");
-    const btnAplicarGeneroBando = document.getElementById("btnAplicarGeneroBando");
-    const btnReiniciarAjedrez = document.getElementById("btnReiniciarAjedrez");
-    const btnCerrarAjedrez = document.getElementById("btnCerrarAjedrez");
-
-    const inputEspecie = document.getElementById("inputEspecie");
-    const inputSubfamilia = document.getElementById("inputSubfamilia");
-    const inputAlimentacion = document.getElementById("inputAlimentacion");
-    const inputVuelo = document.getElementById("inputVuelo");
-    const inputUbicacion = document.getElementById("inputUbicacion");
-    const inputNido = document.getElementById("inputNido");
-    const btnAgregarEspecie = document.getElementById("btnAgregarEspecie");
-    const btnGen100 = document.getElementById("btnGen100");
-    const btnGen1000 = document.getElementById("btnGen1000");
-    const contadorMostradas = document.getElementById("contadorMostradas");
-    const advertenciaRendimiento = document.getElementById("advertenciaRendimiento");
-    const listaCartas = document.getElementById("listaCartas");
-
-    const inputAutorOpinion = document.getElementById("inputAutorOpinion");
-    const inputTextoOpinion = document.getElementById("inputTextoOpinion");
-    const btnEnviarOpinion = document.getElementById("btnEnviarOpinion");
-    const btnLimpiarOpiniones = document.getElementById("btnLimpiarOpiniones");
-    const msgOpinion = document.getElementById("msgOpinion");
-    const listaOpiniones = document.getElementById("listaOpiniones");
-
-    inputEndpoint.value = endpointUrl;
-    if (identidad.correo) inputCorreo.value = identidad.correo;
-    if (identidad.apodo) {
-      inputApodo.value = identidad.apodo;
-      inputAutorOpinion.value = identidad.apodo;
-    }
-
-    Object.keys(ASPECTOS_POR_GENERO).forEach((gen) => {
-      const opt = document.createElement("option");
-      opt.value = gen;
-      opt.textContent = `${gen} (${ASPECTOS_POR_GENERO[gen].rol})`;
-      selectGeneroAjedrez.appendChild(opt);
-    });
-
-    function actualizarEstadoPantallaCompleta() {
-      seccionAjedrez.classList.toggle("pantalla-completa", pantallaCompletaAjedrez);
-      btnPantallaCompletaAjedrez.classList.toggle("activo", pantallaCompletaAjedrez);
-      btnPantallaCompletaAjedrez.textContent = pantallaCompletaAjedrez
-        ? "🗗 Salir pantalla completa"
-        : "⛶ Pantalla completa";
-    }
-
-    async function alternarPantallaCompletaAjedrez() {
-      pantallaCompletaAjedrez = !pantallaCompletaAjedrez;
-      actualizarEstadoPantallaCompleta();
-
-      try {
-        if (pantallaCompletaAjedrez && !document.fullscreenElement && seccionAjedrez.requestFullscreen) {
-          await seccionAjedrez.requestFullscreen();
-        } else if (!pantallaCompletaAjedrez && document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-      } catch {}
-    }
-
-    btnPantallaCompletaAjedrez.addEventListener("click", alternarPantallaCompletaAjedrez);
-
-    document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && pantallaCompletaAjedrez) {
-        pantallaCompletaAjedrez = false;
-        actualizarEstadoPantallaCompleta();
-      }
-    });
-
-    function cargarOpiniones() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(CLAVE_OPINIONES) || "[]");
-        return Array.isArray(raw) ? raw : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function guardarOpiniones() {
-      try { localStorage.setItem(CLAVE_OPINIONES, JSON.stringify(opiniones)); } catch {}
-    }
-
-    function setMsgOpinion(texto, tipo = "") {
-      msgOpinion.textContent = texto;
-      msgOpinion.className = tipo ? `mensaje ${tipo}` : "mensaje";
-    }
-
-    function renderOpiniones() {
-      listaOpiniones.innerHTML = "";
-      if (opiniones.length === 0) {
-        const vacio = document.createElement("div");
-        vacio.className = "sub";
-        vacio.textContent = "Aún no hay opiniones guardadas. ¡Deja la primera idea!";
-        listaOpiniones.appendChild(vacio);
-        return;
+      function cleanText(value, maxLen = 300) {
+        if (typeof value !== "string") return "";
+        const stripped = value.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+        return stripped.slice(0, Math.min(maxLen, MAX_TEXT_LEN));
       }
 
-      opiniones.forEach((op) => {
-        const item = document.createElement("article");
-        item.className = "opinion-item";
-        item.innerHTML = `
-          <div class="opinion-meta">
-            <strong>${esc(op.autor)}</strong>
-            <span>${esc(op.fecha)}</span>
-          </div>
-          <p class="dato">${esc(op.texto)}</p>
-        `;
-        listaOpiniones.appendChild(item);
-      });
-    }
-
-    btnEnviarOpinion.addEventListener("click", async () => {
-      const texto = inputTextoOpinion.value.trim();
-      const autor = (inputAutorOpinion.value.trim() || identidad.apodo || "VisitanteMirme");
-
-      if (!texto) {
-        setMsgOpinion("Escribe una opinión o idea antes de enviar.", "error");
-        inputTextoOpinion.focus();
-        return;
-      }
-      if (tieneInsulto(texto) || tieneInsulto(autor)) {
-        setMsgOpinion("Revisa el texto o el apodo: hay palabras bloqueadas.", "error");
-        return;
-      }
-
-      const nuevaOpinion = {
-        autor,
-        texto,
-        fecha: new Date().toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" })
-      };
-
-      opiniones.unshift(nuevaOpinion);
-      guardarOpiniones();
-      inputTextoOpinion.value = "";
-      setMsgOpinion("¡Opinión guardada en el buzón!", "ok");
-      renderOpiniones();
-
-      if (endpointUrl) {
+      function safeHref(rawUrl) {
+        const clean = cleanText(rawUrl, 500);
+        if (!clean) return "#";
         try {
-          await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ tipo: "opinion", ...nuevaOpinion })
-          });
-        } catch {}
-      }
-    });
-
-    btnLimpiarOpiniones.addEventListener("click", () => {
-      opiniones = [];
-      guardarOpiniones();
-      setMsgOpinion("Buzón de opiniones limpiado.");
-      renderOpiniones();
-    });
-
-    function svgPiezaHormiga(pieza) {
-      const asp = ASPECTOS_POR_GENERO[pieza.genero] || ASPECTO_POR_DEFECTO;
-      const color = pieza.bando === "a" ? "#8ef5b8" : asp.color;
-      const det = pieza.detalle || asp.detalle || "obrera";
-      const sc = pieza.escala || asp.escala || 1;
-      let extra = "";
-
-      if (det === "corona") {
-        extra = `<polygon points="20,2 22,5 25,2 24,6 16,6 15,2 18,5" fill="#ffd54f"/>`;
-      } else if (det === "escudo") {
-        extra = `<polygon points="20,2 25,4 24,8 20,10 16,8 15,4" fill="#ffe082"/>`;
-      } else if (det === "bloque") {
-        extra = `<rect x="15" y="3" width="10" height="3" fill="#cfd8dc"/>`;
-      } else if (det === "chispa") {
-        extra = `<polygon points="29,3 26,7 28,7 26,11 31,6 29,6" fill="#fff176"/>`;
-      } else if (det === "salto") {
-        extra = `<path d="M26,13 L33,8 L36,12" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+          const url = new URL(clean, window.location.origin);
+          if (!ALLOWED_PROTOCOLS.has(url.protocol)) return "#";
+          if (url.username || url.password) return "#";
+          return url.href;
+        } catch {
+          return "#";
+        }
       }
 
-      return `
-        <svg class="pieza-svg" viewBox="0 0 40 28" aria-hidden="true">
-          <g transform="translate(20,15) scale(${sc}) translate(-20,-15)">
-            <path d="M16,15 L11,10 L8,11 M20,15 L20,9 L17,8 M24,15 L29,10 L32,11" fill="none" stroke="${color}" stroke-width="1.5"/>
-            <path d="M16,16 L11,21 L8,20 M20,16 L20,22 L23,23 M24,16 L29,21 L32,20" fill="none" stroke="${color}" stroke-width="1.5"/>
-            <path d="M28,13 L33,9 M28,16 L33,20" fill="none" stroke="${color}" stroke-width="1.4"/>
-            <ellipse cx="11" cy="15" rx="5.5" ry="4" fill="${color}"/>
-            <ellipse cx="19.5" cy="15" rx="4.5" ry="2.5" fill="${color}"/>
-            <circle cx="26.5" cy="15" r="3" fill="${color}"/>
-            ${extra}
-          </g>
-        </svg>
-      `;
-    }
-
-    function cargarEggs() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(CLAVE_EGGS) || "[]");
-        return Array.isArray(raw) ? raw : [];
-      } catch {
-        return [];
+      function isSafeId(id) {
+        return typeof id === "string" && /^[a-z0-9-]+$/.test(id);
       }
-    }
 
-    function guardarEggs() {
-      try { localStorage.setItem(CLAVE_EGGS, JSON.stringify(eggsDesbloqueados)); } catch {}
-    }
+      function validateEntry(entry, index, seenIds) {
+        const errors = [];
+        const warnings = [];
 
-    function desbloquearEgg(id) {
-      if (!eggsDesbloqueados.includes(id)) {
-        eggsDesbloqueados.push(id);
-        guardarEggs();
+        if (!entry || typeof entry !== "object") {
+          return { ok: false, errors: [`Ficha #${index + 1} no es un objeto válido.`], warnings };
+        }
+
+        if (!isSafeId(entry.id)) {
+          errors.push(`Ficha #${index + 1}: "id" inválido (usa minúsculas, números y guiones).`);
+        } else if (seenIds.has(entry.id)) {
+          errors.push(`ID duplicado: "${entry.id}".`);
+        } else {
+          seenIds.add(entry.id);
+        }
+
+        if (!cleanText(entry.name, 120)) {
+          errors.push(`Ficha #${index + 1}: falta "name".`);
+        }
+
+        if (!cleanText(entry.species, 80)) {
+          warnings.push(`Ficha "${entry.id || index + 1}": sin "species" para agrupar.`);
+        }
+
+        if (entry.sourceUrl && safeHref(entry.sourceUrl) === "#") {
+          warnings.push(`Ficha "${entry.id || index + 1}": enlace bloqueado o inválido.`);
+        }
+
+        return { ok: errors.length === 0, errors, warnings };
       }
-      renderEggsJugador();
-    }
 
-    function renderEggsJugador() {
-      const tieneAjedrez = eggsDesbloqueados.includes("ajedrez");
-      const tieneReina = eggsDesbloqueados.includes("reina");
-      seccionEasterEggsJugador.style.display = (tieneAjedrez || tieneReina) ? "block" : "none";
-      botonesEasterEggsJugador.innerHTML = "";
-
-      if (tieneAjedrez) {
-        const btnAje = document.createElement("button");
-        btnAje.type = "button";
-        btnAje.className = ajedrezActivo ? "primario" : "";
-        btnAje.textContent = "♟️ Abrir Ajedrez de Géneros";
-        btnAje.addEventListener("click", () => {
-          ajedrezActivo = !ajedrezActivo;
-          if (!ajedrezActivo) {
-            pantallaCompletaAjedrez = false;
-            actualizarEstadoPantallaCompleta();
-            if (timerBotAjedrez) {
-              clearTimeout(timerBotAjedrez);
-              timerBotAjedrez = null;
-            }
-          }
-          renderAjedrez();
-          renderEggsJugador();
+      function auditCatalog(items) {
+        const seenIds = new Set();
+        const report = { total: 0, valid: 0, errors: [], warnings: [] };
+        if (!Array.isArray(items)) {
+          report.errors.push("El catálogo no es un arreglo.");
+          return report;
+        }
+        report.total = items.length;
+        items.forEach((item, i) => {
+          const res = validateEntry(item, i, seenIds);
+          if (res.ok) report.valid += 1;
+          report.errors.push(...res.errors);
+          report.warnings.push(...res.warnings);
         });
-        botonesEasterEggsJugador.appendChild(btnAje);
+        return report;
       }
 
-      if (tieneReina) {
-        const btnReina = document.createElement("button");
-        btnReina.type = "button";
-        btnReina.textContent = "👑 Ver ficha Reina";
-        btnReina.addEventListener("click", () => {
-          inputFiltro.value = "reina";
-          render();
-          listaCartas.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-        botonesEasterEggsJugador.appendChild(btnReina);
-      }
-    }
-
-    function crearPiezaPorGenero(bando, genero) {
-      const asp = ASPECTOS_POR_GENERO[genero] || ASPECTO_POR_DEFECTO;
-      return {
-        bando,
-        genero,
-        sigla: asp.sigla,
-        icono: asp.icono,
-        rol: asp.rol,
-        movimiento: asp.movimiento,
-        escala: asp.escala,
-        detalle: asp.detalle
-      };
-    }
-
-    function dentroTablero(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
-
-    function buscarPosicionRey(grid, bando) {
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = grid[r][c];
-          if (p && p.bando === bando && p.movimiento === "rey") {
-            return { r, c };
-          }
+      function applySafeLinkAttrs(anchor, href) {
+        const safe = safeHref(href);
+        anchor.href = safe;
+        if (safe !== "#" && new URL(safe).origin !== window.location.origin) {
+          anchor.target = "_blank";
+          anchor.rel = "noopener noreferrer nofollow";
         }
       }
-      return null;
+
+      return { cleanText, safeHref, isSafeId, auditCatalog, applySafeLinkAttrs };
+    })();
+
+    const SPECIES_DATA = [
+      {
+        id: "camponotus-chilensis",
+        name: "Hormiga negra grande",
+        species: "Camponotus",
+        scientific: "Camponotus chilensis",
+        summary: "Especie nativa de gran tamaño, ideal para observar castas y conducta.",
+        sourceUrl: "https://example.org/camponotus-chilensis"
+      },
+      {
+        id: "camponotus-morosus",
+        name: "Camponotus morosus",
+        species: "Camponotus",
+        scientific: "Camponotus morosus",
+        summary: "Muy común en zonas abiertas y matorrales; activa en temporadas templadas.",
+        sourceUrl: "https://example.org/camponotus-morosus"
+      },
+      {
+        id: "pheidole-sp",
+        name: "Hormiga cabezona",
+        species: "Pheidole",
+        scientific: "Pheidole sp.",
+        summary: "Soldados con cabeza desproporcionada y obreras rápidas en forrajeo.",
+        sourceUrl: "https://example.org/pheidole"
+      }
+    ];
+
+    const state = {
+      all: SPECIES_DATA,
+      filtered: [],
+      visible: BATCH_SIZE,
+      species: "all",
+      query: "",
+      issues: []
+    };
+
+    const els = {
+      select: document.getElementById("species-filter"),
+      search: document.getElementById("species-search"),
+      list: document.getElementById("species-list"),
+      count: document.getElementById("species-count"),
+      moreBtn: document.getElementById("load-more-btn"),
+      auditList: document.getElementById("audit-list"),
+      runAuditBtn: document.getElementById("run-audit-btn"),
+      runTestsBtn: document.getElementById("run-tests-btn"),
+      clearAuditBtn: document.getElementById("clear-audit-btn")
+    };
+
+    function pushIssue(level, message) {
+      state.issues.push({ level, message });
+      renderAudit();
     }
 
-    function obtenerMovimientosPseudoLegales(grid, r, c) {
-      const pieza = grid[r][c];
-      if (!pieza) return [];
-      const validas = [];
-      const esEnemiga = (rr, cc) => grid[rr][cc] && grid[rr][cc].bando !== pieza.bando;
-      const esVacia = (rr, cc) => !grid[rr][cc];
-
-      if (pieza.movimiento === "peon") {
-        const dir = pieza.bando === "a" ? -1 : 1;
-        const filaInicio = pieza.bando === "a" ? 6 : 1;
-        const nr1 = r + dir;
-        if (dentroTablero(nr1, c) && esVacia(nr1, c)) {
-          validas.push({ r: nr1, c });
-          const nr2 = r + dir * 2;
-          if (r === filaInicio && dentroTablero(nr2, c) && esVacia(nr2, c)) {
-            validas.push({ r: nr2, c });
-          }
-        }
-        for (const dc of [-1, 1]) {
-          const nc = c + dc;
-          if (dentroTablero(nr1, nc) && esEnemiga(nr1, nc)) {
-            validas.push({ r: nr1, c: nc });
-          }
-        }
-        return validas;
+    function renderAudit() {
+      if (!els.auditList) return;
+      if (state.issues.length === 0) {
+        const li = document.createElement("li");
+        li.className = "audit-ok";
+        li.textContent = "Sin errores detectados en fichas ni en consola.";
+        els.auditList.replaceChildren(li);
+        return;
       }
 
-      if (pieza.movimiento === "caballo") {
-        const saltos = [
-          [-2, -1], [-2, 1], [-1, -2], [-1, 2],
-          [1, -2], [1, 2], [2, -1], [2, 1]
-        ];
-        for (const [dr, dc] of saltos) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (dentroTablero(nr, nc) && (esVacia(nr, nc) || esEnemiga(nr, nc))) {
-            validas.push({ r: nr, c: nc });
-          }
-        }
-        return validas;
+      const frag = document.createDocumentFragment();
+      for (const issue of state.issues.slice(-50)) {
+        const li = document.createElement("li");
+        li.className = issue.level === "err" ? "audit-err" : "audit-warn";
+        li.textContent = `[${issue.level.toUpperCase()}] ${issue.message}`;
+        frag.appendChild(li);
       }
-
-      if (pieza.movimiento === "rey") {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            const nr = r + dr;
-            const nc = c + dc;
-            if (dentroTablero(nr, nc) && (esVacia(nr, nc) || esEnemiga(nr, nc))) {
-              validas.push({ r: nr, c: nc });
-            }
-          }
-        }
-        return validas;
-      }
-
-      const dirs = [];
-      if (pieza.movimiento === "torre" || pieza.movimiento === "dama") {
-        dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
-      }
-      if (pieza.movimiento === "alfil" || pieza.movimiento === "dama") {
-        dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
-      }
-
-      for (const [dr, dc] of dirs) {
-        let nr = r + dr;
-        let nc = c + dc;
-        while (dentroTablero(nr, nc)) {
-          if (esVacia(nr, nc)) {
-            validas.push({ r: nr, c: nc });
-          } else {
-            if (esEnemiga(nr, nc)) validas.push({ r: nr, c: nc });
-            break;
-          }
-          nr += dr;
-          nc += dc;
-        }
-      }
-      return validas;
+      els.auditList.replaceChildren(frag);
     }
 
-    function casillaAtacadaPor(grid, tr, tc, bandoAtacante) {
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = grid[r][c];
-          if (!p || p.bando !== bandoAtacante) continue;
-          const pseudo = obtenerMovimientosPseudoLegales(grid, r, c);
-          if (pseudo.some((m) => m.r === tr && m.c === tc)) return true;
-        }
+    function runDataAudit(items) {
+      state.issues = [];
+      const report = MirmSecurity.auditCatalog(items);
+
+      for (const err of report.errors) pushIssue("err", err);
+      for (const warn of report.warnings) pushIssue("warn", warn);
+
+      if (!els.select || !els.list || !els.moreBtn) {
+        pushIssue("err", "Falta algún elemento clave del DOM (filtro, lista o botón Mostrar más).");
       }
-      return false;
+
+      renderAudit();
     }
 
-    function reyEnJaque(grid, bando) {
-      const posRey = buscarPosicionRey(grid, bando);
-      if (!posRey) return false;
-      const rival = bando === "a" ? "b" : "a";
-      return casillaAtacadaPor(grid, posRey.r, posRey.c, rival);
-    }
-
-    function obtenerMovimientosValidos(grid, r, c) {
-      const pieza = grid[r][c];
-      if (!pieza) return [];
-      const candidatos = obtenerMovimientosPseudoLegales(grid, r, c);
-      return candidatos.filter((m) => {
-        const copia = grid.map((fila) => fila.slice());
-        let movida = copia[r][c];
-        if (movida.movimiento === "peon" && ((movida.bando === "a" && m.r === 0) || (movida.bando === "b" && m.r === 7))) {
-          movida = crearPiezaPorGenero(movida.bando, "Pogonomyrmex");
-        }
-        copia[m.r][m.c] = movida;
-        copia[r][c] = null;
-        return !reyEnJaque(copia, pieza.bando);
-      });
-    }
-
-    function tieneAlgunMovimientoLegal(grid, bando) {
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = grid[r][c];
-          if (p && p.bando === bando && obtenerMovimientosValidos(grid, r, c).length > 0) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    function esMaterialInsuficiente(grid) {
-      const piezas = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (grid[r][c]) piezas.push(grid[r][c]);
-        }
-      }
-      const noReyes = piezas.filter((p) => p.movimiento !== "rey");
-      if (noReyes.length === 0) return true;
-      if (noReyes.length === 1 && (noReyes[0].movimiento === "alfil" || noReyes[0].movimiento === "caballo")) {
-        return true;
-      }
-      return false;
-    }
-
-    function crearTableroInicial() {
-      const filaAtras = (bando) => [
-        crearPiezaPorGenero(bando, "Formica"),
-        crearPiezaPorGenero(bando, "Odontomachus"),
-        crearPiezaPorGenero(bando, "Linepithema"),
-        crearPiezaPorGenero(bando, "Pogonomyrmex"),
-        crearPiezaPorGenero(bando, "Camponotus"),
-        crearPiezaPorGenero(bando, "Temnothorax"),
-        crearPiezaPorGenero(bando, "Myrmica"),
-        crearPiezaPorGenero(bando, "Lasius")
+    function runSecurityTests() {
+      state.issues = [];
+      const checks = [
+        MirmSecurity.cleanText("<img src=x onerror=alert(1)>\u0007") === "<img src=x onerror=alert(1)>",
+        MirmSecurity.safeHref("javascript:alert(1)") === "#",
+        MirmSecurity.isSafeId("Camponotus_Rota") === false,
+        MirmSecurity.auditCatalog([
+          { id: "dup", name: "A", species: "Camponotus" },
+          { id: "dup", name: "B", species: "Camponotus" }
+        ]).errors.length === 1
       ];
-      const filaPeones = (bando, genero) => Array.from({ length: 8 }, () => crearPiezaPorGenero(bando, genero));
 
-      const grid = Array.from({ length: 8 }, () => Array(8).fill(null));
-      grid[0] = filaAtras("b");
-      grid[1] = filaPeones("b", "Solenopsis");
-      grid[6] = filaPeones("a", "Pheidole");
-      grid[7] = filaAtras("a");
-      return grid;
-    }
-
-    function ejecutarMovimiento(fromR, fromC, toR, toC) {
-      if (partidaTerminadaAjedrez) return;
-      let origen = tableroAjedrezEstado[fromR][fromC];
-      const objetivo = tableroAjedrezEstado[toR][toC];
-      let corono = false;
-
-      if (origen.movimiento === "peon" && ((origen.bando === "a" && toR === 0) || (origen.bando === "b" && toR === 7))) {
-        origen = crearPiezaPorGenero(origen.bando, "Pogonomyrmex");
-        corono = true;
-      }
-
-      tableroAjedrezEstado[toR][toC] = origen;
-      tableroAjedrezEstado[fromR][fromC] = null;
-      seleccionAjedrez = null;
-
-      const siguienteTurno = turnoAjedrez === "a" ? "b" : "a";
-      turnoAjedrez = siguienteTurno;
-
-      const enJaque = reyEnJaque(tableroAjedrezEstado, siguienteTurno);
-      const tieneJugadas = tieneAlgunMovimientoLegal(tableroAjedrezEstado, siguienteTurno);
-
-      let baseMsg = corono
-        ? `¡Peón coronó a Dama (${origen.genero})!`
-        : objetivo
-          ? `${origen.genero} (${origen.rol}) capturó a ${objetivo.genero}.`
-          : `${origen.genero} (${origen.rol}) movió.`;
-
-      if (esMaterialInsuficiente(tableroAjedrezEstado)) {
-        partidaTerminadaAjedrez = true;
-        mensajeAjedrez = `${baseMsg} Tablas por material insuficiente.`;
-      } else if (!tieneJugadas && enJaque) {
-        partidaTerminadaAjedrez = true;
-        const ganador = siguienteTurno === "a" ? "Colonia Naranja" : "Colonia Verde";
-        mensajeAjedrez = `${baseMsg} ¡JAQUE MATE! Gana ${ganador}.`;
-      } else if (!tieneJugadas && !enJaque) {
-        partidaTerminadaAjedrez = true;
-        mensajeAjedrez = `${baseMsg} Tablas por ahogado.`;
-      } else if (enJaque) {
-        mensajeAjedrez = `${baseMsg} ¡JAQUE!`;
-      } else {
-        mensajeAjedrez = baseMsg;
-      }
-    }
-
-    function valorPieza(pieza) {
-      if (!pieza) return 0;
-      if (pieza.movimiento === "rey") return 100;
-      if (pieza.movimiento === "dama") return 9;
-      if (pieza.movimiento === "torre") return 5;
-      if (pieza.movimiento === "alfil" || pieza.movimiento === "caballo") return 3;
-      return 1;
-    }
-
-    function jugarTurnoMaquina() {
-      if (!ajedrezActivo || modoAjedrez !== "ia" || turnoAjedrez !== "b" || partidaTerminadaAjedrez) return;
-      const jugadas = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = tableroAjedrezEstado[r][c];
-          if (!p || p.bando !== "b") continue;
-          const dests = obtenerMovimientosValidos(tableroAjedrezEstado, r, c);
-          for (const d of dests) {
-            const cap = tableroAjedrezEstado[d.r][d.c];
-            const copia = tableroAjedrezEstado.map((fila) => fila.slice());
-            copia[d.r][d.c] = p;
-            copia[r][c] = null;
-            const daJaque = reyEnJaque(copia, "a") ? 4 : 0;
-            const avance = d.r - r;
-            const score = (cap ? valorPieza(cap) * 10 : 0) + daJaque + avance * 0.4 + Math.random() * 0.35;
-            jugadas.push({ fromR: r, fromC: c, toR: d.r, toC: d.c, score });
-          }
-        }
-      }
-      if (jugadas.length === 0) {
-        partidaTerminadaAjedrez = true;
-        mensajeAjedrez = reyEnJaque(tableroAjedrezEstado, "b")
-          ? "¡JAQUE MATE! Gana Colonia Verde."
-          : "Tablas por ahogado.";
-        return;
-      }
-      jugadas.sort((a, b) => b.score - a.score);
-      const mejorScore = jugadas[0].score;
-      const empatadas = jugadas.filter((j) => Math.abs(j.score - mejorScore) < 0.001);
-      const elegida = empatadas[Math.floor(Math.random() * empatadas.length)];
-      ejecutarMovimiento(elegida.fromR, elegida.fromC, elegida.toR, elegida.toC);
-      mensajeAjedrez = `Bot: ${mensajeAjedrez}`;
-    }
-
-    function programarTurnoMaquinaSiCorresponde() {
-      if (timerBotAjedrez) {
-        clearTimeout(timerBotAjedrez);
-        timerBotAjedrez = null;
-      }
-      if (ajedrezActivo && modoAjedrez === "ia" && turnoAjedrez === "b" && !partidaTerminadaAjedrez) {
-        timerBotAjedrez = setTimeout(() => {
-          timerBotAjedrez = null;
-          jugarTurnoMaquina();
-          renderAjedrez();
-        }, 250);
-      }
-    }
-
-    function reiniciarPartidaAjedrez(msg = "Tablero reiniciado.") {
-      if (timerBotAjedrez) {
-        clearTimeout(timerBotAjedrez);
-        timerBotAjedrez = null;
-      }
-      tableroAjedrezEstado = crearTableroInicial();
-      turnoAjedrez = "a";
-      seleccionAjedrez = null;
-      partidaTerminadaAjedrez = false;
-      mensajeAjedrez = msg;
-      renderAjedrez();
-      programarTurnoMaquinaSiCorresponde();
-    }
-
-    function actualizarBotonesModo() {
-      btnModo2J.classList.toggle("activo", modoAjedrez === "2j");
-      btnModoIA.classList.toggle("activo", modoAjedrez === "ia");
-    }
-
-    btnModo2J.addEventListener("click", () => {
-      modoAjedrez = "2j";
-      actualizarBotonesModo();
-      reiniciarPartidaAjedrez("Modo 2 Jugadores activado.");
-    });
-
-    btnModoIA.addEventListener("click", () => {
-      modoAjedrez = "ia";
-      actualizarBotonesModo();
-      reiniciarPartidaAjedrez("Modo Contra la Máquina activado. Empiezas con Colonia Verde.");
-    });
-
-    function renderAjedrez() {
-      seccionAjedrez.style.display = ajedrezActivo ? "block" : "none";
-      if (!ajedrezActivo) return;
-      actualizarBotonesModo();
-      actualizarEstadoPantallaCompleta();
-
-      const reyAJaque = reyEnJaque(tableroAjedrezEstado, "a");
-      const reyBJaque = reyEnJaque(tableroAjedrezEstado, "b");
-
-      const baseTurno = partidaTerminadaAjedrez
-        ? "Partida finalizada."
-        : (modoAjedrez === "ia"
-          ? (turnoAjedrez === "a" ? "Tu turno (Colonia Verde)." : "Turno del Bot (Colonia Naranja).")
-          : (turnoAjedrez === "a" ? "Turno de Colonia Verde." : "Turno de Colonia Naranja."));
-      estadoAjedrez.textContent = mensajeAjedrez ? `${baseTurno} ${mensajeAjedrez}` : `${baseTurno} Reglas reales de ajedrez.`;
-
-      const movsValidos = (!partidaTerminadaAjedrez && seleccionAjedrez)
-        ? obtenerMovimientosValidos(tableroAjedrezEstado, seleccionAjedrez.r, seleccionAjedrez.c)
-        : [];
-      const setValidos = new Set(movsValidos.map((m) => `${m.r},${m.c}`));
-
-      tableroAjedrezEl.innerHTML = "";
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          const esClara = (r + c) % 2 === 0;
-          const pieza = tableroAjedrezEstado[r][c];
-          const estaSel = seleccionAjedrez && seleccionAjedrez.r === r && seleccionAjedrez.c === c;
-          const esValida = setValidos.has(`${r},${c}`);
-          const esCaptura = esValida && pieza && pieza.bando !== turnoAjedrez;
-          const reyAtacado = pieza && pieza.movimiento === "rey" && ((pieza.bando === "a" && reyAJaque) || (pieza.bando === "b" && reyBJaque));
-
-          btn.className = `casilla ${esClara ? "clara" : "oscura"}${pieza ? ` bando-${pieza.bando}` : ""}${estaSel ? " seleccionada" : ""}${esValida ? (esCaptura ? " valida-captura" : " valida") : ""}${reyAtacado ? " en-jaque" : ""}`;
-          btn.title = pieza ? `${pieza.genero} · ${pieza.rol}` : `Casilla ${r + 1},${c + 1}`;
-
-          if (pieza) {
-            btn.innerHTML = `${svgPiezaHormiga(pieza)}<span class="pieza-genero">${esc(pieza.genero)}</span>`;
-          } else {
-            btn.textContent = esValida ? "•" : "·";
-          }
-
-          btn.addEventListener("click", () => {
-            if (partidaTerminadaAjedrez) return;
-            if (modoAjedrez === "ia" && turnoAjedrez === "b") return;
-
-            if (!seleccionAjedrez) {
-              if (!pieza || pieza.bando !== turnoAjedrez) return;
-              seleccionAjedrez = { r, c };
-              selectGeneroAjedrez.value = pieza.genero;
-              mensajeAjedrez = `${pieza.genero} (${pieza.rol}) seleccionada.`;
-              renderAjedrez();
-              return;
-            }
-            if (seleccionAjedrez.r === r && seleccionAjedrez.c === c) {
-              seleccionAjedrez = null;
-              mensajeAjedrez = "";
-              renderAjedrez();
-              return;
-            }
-            if (pieza && pieza.bando === turnoAjedrez) {
-              seleccionAjedrez = { r, c };
-              selectGeneroAjedrez.value = pieza.genero;
-              mensajeAjedrez = `${pieza.genero} (${pieza.rol}) seleccionada.`;
-              renderAjedrez();
-              return;
-            }
-            if (!setValidos.has(`${r},${c}`)) {
-              mensajeAjedrez = "Movimiento inválido o deja a tu Rey en jaque.";
-              renderAjedrez();
-              return;
-            }
-
-            ejecutarMovimiento(seleccionAjedrez.r, seleccionAjedrez.c, r, c);
-            renderAjedrez();
-            programarTurnoMaquinaSiCorresponde();
-          });
-
-          tableroAjedrezEl.appendChild(btn);
-        }
-      }
-    }
-
-    btnAplicarGeneroPieza.addEventListener("click", () => {
-      if (!seleccionAjedrez) {
-        mensajeAjedrez = "Primero toca una pieza en el tablero.";
-        renderAjedrez();
-        return;
-      }
-      const actual = tableroAjedrezEstado[seleccionAjedrez.r][seleccionAjedrez.c];
-      if (!actual) return;
-      const genElegido = selectGeneroAjedrez.value;
-      tableroAjedrezEstado[seleccionAjedrez.r][seleccionAjedrez.c] = crearPiezaPorGenero(actual.bando, genElegido);
-      mensajeAjedrez = `Pieza actualizada a género ${genElegido}.`;
-      renderAjedrez();
-    });
-
-    btnAplicarGeneroBando.addEventListener("click", () => {
-      const genElegido = selectGeneroAjedrez.value;
-      let cambiadas = 0;
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = tableroAjedrezEstado[r][c];
-          if (p && p.bando === turnoAjedrez) {
-            tableroAjedrezEstado[r][c] = crearPiezaPorGenero(p.bando, genElegido);
-            cambiadas += 1;
-          }
-        }
-      }
-      seleccionAjedrez = null;
-      mensajeAjedrez = `Se aplicó el género ${genElegido} a ${cambiadas} piezas del turno actual.`;
-      renderAjedrez();
-    });
-
-    function activarAjedrezDesdeFiltro() {
-      desbloquearEgg("ajedrez");
-      ajedrezActivo = true;
-      renderAjedrez();
-      programarTurnoMaquinaSiCorresponde();
-      seccionAjedrez.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    tituloApp.addEventListener("click", () => {
-      clicsTitulo += 1;
-      if (clicsTitulo >= 5) {
-        clicsTitulo = 0;
-        desbloquearEgg("reina");
-        inputFiltro.value = "reina";
-        setMsg("✨ Easter egg desbloqueado y guardado: ficha secreta de Reina.", "ok");
-        render();
-      }
-    });
-
-    btnReiniciarAjedrez.addEventListener("click", () => {
-      reiniciarPartidaAjedrez("Tablero reiniciado.");
-    });
-
-    btnCerrarAjedrez.addEventListener("click", async () => {
-      if (timerBotAjedrez) {
-        clearTimeout(timerBotAjedrez);
-        timerBotAjedrez = null;
-      }
-      if (pantallaCompletaAjedrez) {
-        pantallaCompletaAjedrez = false;
-        actualizarEstadoPantallaCompleta();
-        try {
-          if (document.fullscreenElement && document.exitFullscreen) {
-            await document.exitFullscreen();
-          }
-        } catch {}
-      }
-      ajedrezActivo = false;
-      renderAjedrez();
-      renderEggsJugador();
-    });
-
-    function esc(v) {
-      return String(v ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function norm(v) {
-      return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    }
-
-    function tieneInsulto(v) {
-      const partes = norm(v).split(/[^a-z0-9]+/).filter(Boolean);
-      return partes.some((p) => INSULTOS.includes(p));
-    }
-
-    function setMsg(texto, tipo = "") {
-      msgEstado.textContent = texto;
-      msgEstado.className = tipo ? `mensaje ${tipo}` : "mensaje";
-    }
-
-    function obtenerGenero(especie) {
-      const partes = String(especie || "").trim().split(/\s+/);
-      return partes[0] || "";
-    }
-
-    function dibujarIlustracion(canvas, especie, subfamilia) {
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const asp = obtenerAspectoGenero(especie);
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.fillStyle = "#171c26";
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.strokeStyle = asp.color;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
-
-      ctx.save();
-      ctx.translate(w / 2, 58);
-      ctx.strokeStyle = asp.color;
-      ctx.fillStyle = asp.color;
-      ctx.lineWidth = 2.4;
-
-      const largoPata = (asp.gasterForma === "alargado" || asp.gasterForma === "aguzado") ? 1.2 : 1;
-      const patas = [-14, 0, 14];
-      patas.forEach((px, i) => {
-        const dir = i === 1 ? 1.25 : 1;
-        ctx.beginPath();
-        ctx.moveTo(px, 2);
-        ctx.lineTo(px - 10 * largoPata, -13 * dir);
-        ctx.lineTo(px - 20 * largoPata, -6);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(px, 2);
-        ctx.lineTo(px - 10 * largoPata, 15 * dir);
-        ctx.lineTo(px - 21 * largoPata, 21);
-        ctx.stroke();
+      checks.forEach((ok, idx) => {
+        pushIssue(ok ? "warn" : "err", `Prueba #${idx + 1}: ${ok ? "OK (bloqueó o detectó como debía)" : "FALLÓ"}`);
       });
+    }
 
-      ctx.strokeStyle = asp.acento;
-      ctx.beginPath();
-      ctx.moveTo(22, -2);
-      ctx.lineTo(36, -15);
-      ctx.lineTo(45, -10);
-      ctx.moveTo(22, 2);
-      ctx.lineTo(36, 15);
-      ctx.lineTo(45, 10);
-      ctx.stroke();
-
-      if (asp.mandibula === "trampa") {
-        ctx.strokeStyle = asp.color;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(26, -3);
-        ctx.lineTo(39, -5);
-        ctx.moveTo(26, 3);
-        ctx.lineTo(39, 5);
-        ctx.stroke();
-      } else if (asp.mandibula === "cosechadora") {
-        ctx.fillStyle = asp.acento;
-        ctx.beginPath();
-        ctx.arc(28, 0, 4.2, 0, Math.PI * 2);
-        ctx.fill();
+    function buildSpeciesOptions(items) {
+      const counts = new Map();
+      for (const item of items) {
+        const key = MirmSecurity.cleanText(item.species || "Sin clasificar", 80) || "Sin clasificar";
+        counts.set(key, (counts.get(key) || 0) + 1);
       }
 
-      ctx.fillStyle = asp.color;
-      ctx.beginPath();
-      if (asp.gasterForma === "corazon") {
-        ctx.moveTo(-26, 0);
-        ctx.bezierCurveTo(-24, -13, -42, -13, -42, 0);
-        ctx.bezierCurveTo(-42, 9, -31, 13, -26, 15);
-        ctx.bezierCurveTo(-21, 13, -10, 9, -10, 0);
-        ctx.bezierCurveTo(-10, -13, -28, -13, -26, 0);
-      } else if (asp.gasterForma === "robusto") {
-        ctx.ellipse(-28, 0, 17, 12, 0, 0, Math.PI * 2);
-      } else if (asp.gasterForma === "aguzado" || asp.gasterForma === "alargado") {
-        ctx.ellipse(-29, 0, 16, 8, 0, 0, Math.PI * 2);
-      } else if (asp.gasterForma === "chatos") {
-        ctx.ellipse(-28, 0, 15, 6.5, 0, 0, Math.PI * 2);
-      } else {
-        ctx.ellipse(-28, 0, 14, 10, 0, 0, Math.PI * 2);
-      }
-      ctx.fill();
+      const sorted = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"));
+      const options = [new Option(`Todas (${items.length})`, "all")];
 
-      ctx.beginPath();
-      ctx.ellipse(-4, 0, 12, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.ellipse(17, 0, 8, asp.gasterForma === "robusto" ? 8.5 : 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-
-      const genLabel = obtenerGenero(especie) || "Formicidae";
-      ctx.fillStyle = "#f3f6fa";
-      ctx.font = "italic bold 15px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(String(especie || "Hormiga"), w / 2, 114, w - 28);
-
-      ctx.fillStyle = asp.color;
-      ctx.font = "600 12px system-ui, sans-serif";
-      ctx.fillText(`${asp.icono} ${genLabel} · ${subfamilia || "Formicidae"}`, w / 2, 135, w - 28);
-    }
-
-    function obtenerSiguienteCorrelativo(lista) {
-      let max = 0;
-      for (const item of lista) {
-        const m = String(item?.especie || "").match(/#(\d+)\s*$/);
-        if (m) {
-          const n = Number(m[1]);
-          if (n > max) max = n;
-        }
-      }
-      return max + 1;
-    }
-
-    function cargarFichas() {
-      try {
-        const raw = localStorage.getItem(CLAVE_FICHAS);
-        if (raw) {
-          const arr = JSON.parse(raw);
-          if (Array.isArray(arr) && arr.length > 0) return arr;
-        }
-      } catch {}
-      return FICHAS_INICIALES.map((x) => ({ ...x }));
-    }
-
-    function guardarFichas() {
-      try { localStorage.setItem(CLAVE_FICHAS, JSON.stringify(fichas)); } catch {}
-    }
-
-    function cargarSesion() {
-      try {
-        const s = JSON.parse(localStorage.getItem(CLAVE_SESION) || "null");
-        if (s && s.correo && s.apodo && !tieneInsulto(s.apodo)) {
-          return { correo: String(s.correo), apodo: String(s.apodo) };
-        }
-      } catch {}
-      return { correo: "", apodo: "" };
-    }
-
-    function guardarSesion(ses) {
-      try { localStorage.setItem(CLAVE_SESION, JSON.stringify(ses)); } catch {}
-    }
-
-    function cargarIdentidades() {
-      try { return JSON.parse(localStorage.getItem(CLAVE_IDENTIDADES) || "{}"); } catch { return {}; }
-    }
-
-    function guardarIdentidades(db) {
-      try { localStorage.setItem(CLAVE_IDENTIDADES, JSON.stringify(db)); } catch {}
-    }
-
-    function inferirSubfamilia(especie) {
-      const gen = norm(obtenerGenero(especie));
-      return MAPA_SUBFAMILIA[gen] || "Formicidae";
-    }
-
-    function actualizarOpcionesGenero() {
-      const setGeneros = new Set(GENEROS.map(([g]) => g));
-      for (const item of fichas) {
-        const g = obtenerGenero(item.especie);
-        if (g && !g.includes("#")) setGeneros.add(g);
+      for (const [species, total] of sorted) {
+        options.push(new Option(`${species} (${total})`, species));
       }
 
-      const ordenados = Array.from(setGeneros).sort((a, b) => a.localeCompare(b, "es"));
-      selectGenero.innerHTML = `<option value="">Todos los géneros</option>`;
-      for (const g of ordenados) {
-        const opt = document.createElement("option");
-        opt.value = g;
-        opt.textContent = g;
-        if (norm(g) === norm(generoSeleccionado)) opt.selected = true;
-        selectGenero.appendChild(opt);
-      }
+      els.select.replaceChildren(...options);
     }
 
-    async function buscarResumenWiki(especie) {
-      const gen = obtenerGenero(especie).replace(/#.*$/, "").trim();
-      const limpia = especie.replace(/#\d+\s*$/, "").trim();
-      const intentos = [[limpia, "es"], [limpia, "en"], [gen, "es"], [gen, "en"]];
-      for (const [term, lang] of intentos) {
-        if (!term) continue;
-        try {
-          const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(term)}`);
-          if (!r.ok) continue;
-          const d = await r.json();
-          if (d && d.extract && d.type !== "disambiguation") {
-            return String(d.extract).trim();
-          }
-        } catch {}
-      }
-      return `Ficha de ${especie} registrada en Mirmenciclopedia.`;
-    }
-
-    function crearSoloNombre(indice, autor) {
-      const [gen, sf] = GENEROS[indice % GENEROS.length];
-      const epi = EPITETOS[Math.floor(indice / GENEROS.length) % EPITETOS.length];
-      const num = correlativo++;
-      return {
-        especie: `${gen} ${epi} #${num}`,
-        subfamilia: sf,
-        apodo: autor
-      };
-    }
-
-    function generarFichaLote(indice, autor) {
-      const base = crearSoloNombre(indice, autor);
-      const gen = obtenerGenero(base.especie);
-      const asp = obtenerAspectoGenero(base.especie);
-      return {
-        ...base,
-        info: `Especie generada por la máquina (${gen}, ${asp.rasgo.toLowerCase()}).`,
-        alimentacion: "Omnívora: azúcares, melaza e insectos.",
-        vueloNupcial: "Primavera a verano en días templados.",
-        ubicacion: "Zonas templadas y matorrales.",
-        nido: "Cámaras con gradiente de humedad."
-      };
-    }
-
-    function generarCantidad(cantidad) {
-      const autor = (identidad && identidad.apodo) || "MaquinaMirme";
-      if (tieneInsulto(autor)) {
-        setMsg("Apodo no permitido.", "error");
-        return;
-      }
-
-      const lote = [];
-      for (let i = 0; i < cantidad; i++) {
-        lote.push(generarFichaLote(fichas.length + i, autor));
-      }
-
-      fichas = lote.concat(fichas);
-      guardarFichas();
-      setMsg(`Se generaron ${cantidad.toLocaleString("es-CL")} especies (total en enciclopedia: ${fichas.length.toLocaleString("es-CL")}).`, "ok");
-      render();
-    }
-
-    function responderPregunta(textoRaw) {
-      const raw = String(textoRaw || "").trim();
-      const q = norm(raw);
-      if (!q) {
-        respuestaPregunta.innerHTML = "<p>Escribe una pregunta para responderla.</p>";
-        return;
-      }
-
-      if (q.includes("reina")) {
-        desbloquearEgg("reina");
-        respuestaPregunta.innerHTML = `
-          <p>✨ <strong>Easter egg guardado:</strong> ${esc(FICHA_EASTER_EGG.info)}</p>
-          <p>🪽 <strong>Vuelo nupcial:</strong> ${esc(FICHA_EASTER_EGG.vueloNupcial)}</p>
-          <p>🏡 <strong>Nido:</strong> ${esc(FICHA_EASTER_EGG.nido)}</p>
-        `;
-        return;
-      }
-
-      const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
-      const fichasMatch = fichas.filter((f) => {
-        const cuerpo = norm(`${f.especie || ""} ${f.subfamilia || ""} ${f.info || ""} ${f.alimentacion || ""} ${f.vueloNupcial || ""} ${f.ubicacion || ""} ${f.nido || ""}`);
-        return tokens.some((tk) => cuerpo.includes(tk));
+    function applyFilters() {
+      const q = MirmSecurity.cleanText(state.query, 120).toLowerCase();
+      state.filtered = state.all.filter((item) => {
+        const matchesSpecies = state.species === "all" || item.species === state.species;
+        const text = `${item.name || ""} ${item.scientific || ""} ${item.species || ""} ${item.summary || ""}`.toLowerCase();
+        return matchesSpecies && (!q || text.includes(q));
       });
-
-      const temasMatch = TEMAS_MIRME.filter((t) =>
-        t.claves.some((c) => q.includes(norm(c)) || tokens.includes(norm(c)))
-      );
-
-      const salida = [];
-      if (fichasMatch.length > 0) {
-        const f = fichasMatch[0];
-        salida.push(`<p><strong>${esc(f.especie)} (${esc(f.subfamilia || "Formicidae")}):</strong> ${esc(f.info || "Registro de especie.")}</p>`);
-        if (f.alimentacion) salida.push(`<p>🍽️ <strong>Alimentación:</strong> ${esc(f.alimentacion)}</p>`);
-        if (f.vueloNupcial) salida.push(`<p>🪽 <strong>Vuelo nupcial:</strong> ${esc(f.vueloNupcial)}</p>`);
-        if (f.ubicacion) salida.push(`<p>📍 <strong>Ubicación:</strong> ${esc(f.ubicacion)}</p>`);
-        if (f.nido) salida.push(`<p>🏡 <strong>Nido:</strong> ${esc(f.nido)}</p>`);
-      }
-
-      if (temasMatch.length > 0) {
-        temasMatch.slice(0, 2).forEach((t) => {
-          salida.push(`<p>🔬 <strong>Mirmecología:</strong> ${esc(t.texto)}</p>`);
-        });
-      }
-
-      if (salida.length === 0) {
-        salida.push(`<p>No encontré un dato directo para "<strong>${esc(raw)}</strong>". Prueba con alimentación, vuelo nupcial, fundación, feromonas, cría, nido o una especie guardada.</p>`);
-      }
-
-      respuestaPregunta.innerHTML = salida.join("");
-    }
-
-    function esDeOtro(item) {
-      if (!item || !item.apodo) return false;
-      if (identidad.apodo) return norm(item.apodo) !== norm(identidad.apodo);
-      return norm(item.apodo) !== "archivomirmeco" && norm(item.apodo) !== "maquinamirme";
-    }
-
-    chipsPreguntas.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const p = btn.dataset.p || "";
-        inputPregunta.value = p;
-        responderPregunta(p);
-      });
-    });
-
-    btnResponderPregunta.addEventListener("click", () => responderPregunta(inputPregunta.value));
-    inputPregunta.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") responderPregunta(inputPregunta.value);
-    });
-
-    btnVincular.addEventListener("click", () => {
-      const correo = norm(inputCorreo.value);
-      const apodo = inputApodo.value.trim();
-      const claveApodo = norm(apodo);
-
-      if (!correo.includes("@") || !correo.includes(".")) {
-        setMsg("Ingresa un correo válido.", "error");
-        return;
-      }
-      if (apodo.length < 2 || tieneInsulto(apodo)) {
-        setMsg("Ingresa un apodo válido sin palabras bloqueadas.", "error");
-        return;
-      }
-
-      const db = cargarIdentidades();
-      db.correoToApodo = db.correoToApodo || {};
-      db.apodoToCorreo = db.apodoToCorreo || {};
-
-      if (db.correoToApodo[correo] && norm(db.correoToApodo[correo]) !== claveApodo) {
-        setMsg(`Ese correo ya está vinculado a "${db.correoToApodo[correo]}".`, "error");
-        return;
-      }
-      if (db.apodoToCorreo[claveApodo] && db.apodoToCorreo[claveApodo] !== correo) {
-        setMsg(`El apodo "${apodo}" ya está en uso por otro correo.`, "error");
-        return;
-      }
-
-      db.correoToApodo[correo] = apodo;
-      db.apodoToCorreo[claveApodo] = correo;
-      guardarIdentidades(db);
-
-      identidad = { correo, apodo };
-      guardarSesion(identidad);
-      if (!inputAutorOpinion.value.trim()) inputAutorOpinion.value = apodo;
-      setMsg(`Identidad vinculada como "${apodo}".`, "ok");
-      render();
-    });
-
-    btnFiltroOtros.addEventListener("click", () => {
-      soloOtros = !soloOtros;
-      btnFiltroOtros.classList.toggle("activo", soloOtros);
-      btnFiltroOtros.textContent = soloOtros ? "Viendo: Solo otros jugadores" : "Ver: Solo otros jugadores";
-      render();
-    });
-
-    selectGenero.addEventListener("change", () => {
-      generoSeleccionado = selectGenero.value;
-      render();
-    });
-
-    btnBuscar.addEventListener("click", () => {
-      if (norm(inputFiltro.value).includes("ajedrez")) {
-        activarAjedrezDesdeFiltro();
-      }
-      if (norm(inputFiltro.value).includes("reina")) {
-        desbloquearEgg("reina");
-      }
-      render();
-    });
-
-    btnLimpiarFiltros.addEventListener("click", () => {
-      inputFiltro.value = "";
-      generoSeleccionado = "";
-      selectGenero.value = "";
-      soloOtros = false;
-      ajedrezActivo = false;
-      pantallaCompletaAjedrez = false;
-      actualizarEstadoPantallaCompleta();
-      if (timerBotAjedrez) {
-        clearTimeout(timerBotAjedrez);
-        timerBotAjedrez = null;
-      }
-      btnFiltroOtros.classList.remove("activo");
-      btnFiltroOtros.textContent = "Ver: Solo otros jugadores";
-      renderAjedrez();
-      renderEggsJugador();
-      render();
-    });
-
-    btnAgregarEspecie.addEventListener("click", async () => {
-      const especie = inputEspecie.value.trim();
-      if (!especie) {
-        inputEspecie.focus();
-        return;
-      }
-      if (!identidad.apodo) {
-        setMsg("Vincula tu correo y apodo primero.", "error");
-        return;
-      }
-      if (tieneInsulto(identidad.apodo)) {
-        setMsg("Tu apodo tiene palabras bloqueadas.", "error");
-        return;
-      }
-
-      btnAgregarEspecie.disabled = true;
-      const subfamilia = inputSubfamilia.value.trim() || inferirSubfamilia(especie);
-      setMsg(`Guardando "${especie}"...`);
-
-      const info = await buscarResumenWiki(especie);
-      const nueva = {
-        especie,
-        subfamilia,
-        info,
-        alimentacion: inputAlimentacion.value.trim() || "Omnívora: azúcares, melaza e insectos.",
-        vueloNupcial: inputVuelo.value.trim() || "Primavera a verano en días templados.",
-        ubicacion: inputUbicacion.value.trim() || "Por confirmar.",
-        nido: inputNido.value.trim() || "Por confirmar.",
-        apodo: identidad.apodo
-      };
-
-      fichas.unshift(nueva);
-      guardarFichas();
-
-      inputEspecie.value = "";
-      inputSubfamilia.value = "";
-      inputAlimentacion.value = "";
-      inputVuelo.value = "";
-      inputUbicacion.value = "";
-      inputNido.value = "";
-
-      if (endpointUrl) {
-        try {
-          await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(nueva)
-          });
-        } catch {}
-      }
-
-      btnAgregarEspecie.disabled = false;
-      setMsg(`Guardaste "${especie}" en Enciclopedia.`, "ok");
-      render();
-    });
-
-    btnGen100.addEventListener("click", () => generarCantidad(100));
-    btnGen1000.addEventListener("click", () => generarCantidad(1000));
-
-    btnGuardarEndpoint.addEventListener("click", () => {
-      const url = inputEndpoint.value.trim();
-      if (url && !/^https?:\/\//i.test(url)) {
-        setMsg("La URL debe empezar con http:// o https://", "error");
-        return;
-      }
-      endpointUrl = url;
-      localStorage.setItem(CLAVE_ENDPOINT, endpointUrl);
-      if (endpointUrl) sincronizarNube();
-      else {
-        setMsg("Base desconectada.");
-        render();
-      }
-    });
-
-    async function sincronizarNube() {
-      if (!endpointUrl) return;
-      try {
-        const r = await fetch(endpointUrl, { cache: "no-store" });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data = await r.json();
-        const lista = Array.isArray(data) ? data : (Array.isArray(data.descubrimientos) ? data.descubrimientos : []);
-        fichas = lista.filter((x) => x && x.especie && x.apodo && !tieneInsulto(x.apodo));
-        correlativo = obtenerSiguienteCorrelativo(fichas);
-        guardarFichas();
-        setMsg(`Sincronizado (${fichas.length} especies).`, "ok");
-      } catch (err) {
-        setMsg(`Error al sincronizar: ${err.message}`, "error");
-      }
+      state.visible = BATCH_SIZE;
       render();
     }
 
-    btnSincronizar.addEventListener("click", sincronizarNube);
+    function createCard(item) {
+      const card = document.createElement("article");
+      card.className = "species-card";
 
-    inputFiltro.addEventListener("input", () => {
-      const val = norm(inputFiltro.value);
-      if (val.includes("ajedrez")) {
-        desbloquearEgg("ajedrez");
-        ajedrezActivo = true;
-        renderAjedrez();
-        programarTurnoMaquinaSiCorresponde();
-      }
-      if (val.includes("reina")) {
-        desbloquearEgg("reina");
-      }
-      render();
-    });
+      const title = document.createElement("h3");
+      title.textContent = MirmSecurity.cleanText(item.name || "Especie", 120);
 
-    inputFiltro.addEventListener("keydown", (e) => {
-      const val = norm(inputFiltro.value);
-      if (e.key === "Enter" && val.includes("ajedrez")) {
-        activarAjedrezDesdeFiltro();
+      const meta = document.createElement("p");
+      meta.className = "species-meta";
+      meta.textContent = `${MirmSecurity.cleanText(item.species || "General", 80)} · ${MirmSecurity.cleanText(item.scientific || "", 120)}`;
+
+      const summary = document.createElement("p");
+      summary.textContent = MirmSecurity.cleanText(item.summary || "", 500);
+
+      card.append(title, meta, summary);
+
+      if (item.sourceUrl) {
+        const link = document.createElement("a");
+        MirmSecurity.applySafeLinkAttrs(link, item.sourceUrl);
+        link.textContent = "Ver ficha";
+        card.appendChild(link);
       }
-      if (e.key === "Enter" && val.includes("reina")) {
-        desbloquearEgg("reina");
-      }
-      render();
-    });
+
+      return card;
+    }
 
     function render() {
-      actualizarOpcionesGenero();
-      renderEggsJugador();
-      renderAjedrez();
-      renderOpiniones();
-
-      const otros = fichas.filter(esDeOtro);
-      listaOtros.textContent = "";
-      if (otros.length === 0) {
-        const li = document.createElement("li");
-        li.textContent = "Sin descubrimientos de otros jugadores por ahora.";
-        listaOtros.appendChild(li);
-      } else {
-        otros.slice(0, 10).forEach((item) => {
-          const li = document.createElement("li");
-          li.textContent = `${item.especie} (${item.subfamilia || "Formicidae"}) — por ${item.apodo}`;
-          listaOtros.appendChild(li);
-        });
+      const slice = state.filtered.slice(0, state.visible);
+      const frag = document.createDocumentFragment();
+      for (const item of slice) {
+        frag.appendChild(createCard(item));
       }
 
-      const q = norm(inputFiltro.value);
-      const genFiltro = norm(generoSeleccionado);
-      const incluirEasterEgg = q.includes("reina");
-      const listaConEgg = incluirEasterEgg ? [FICHA_EASTER_EGG].concat(fichas) : fichas;
-
-      const coincideFiltro = (item) => {
-        if (item === FICHA_EASTER_EGG) return true;
-        if (genFiltro && norm(obtenerGenero(item.especie)) !== genFiltro) return false;
-        if (!q) return true;
-        const gen = obtenerGenero(item.especie);
-        return norm(`${item.especie} ${gen} ${item.subfamilia || ""} ${item.info || ""} ${item.alimentacion || ""} ${item.vueloNupcial || ""} ${item.ubicacion || ""} ${item.nido || ""} ${item.apodo || ""}`).includes(q);
-      };
-
-      const filtradas = listaConEgg.filter((item) => {
-        if (soloOtros && !esDeOtro(item)) return false;
-        return coincideFiltro(item);
-      });
-
-      contadorMostradas.textContent = `Mostrando ${filtradas.length.toLocaleString("es-CL")} de ${filtradas.length.toLocaleString("es-CL")} sin límite (enciclopedia: ${fichas.length.toLocaleString("es-CL")})`;
-
-      if (filtradas.length > UMBRAL_ADVERTENCIA) {
-        advertenciaRendimiento.style.display = "block";
-        advertenciaRendimiento.textContent = `⚠️ Advertencia: se están mostrando ${filtradas.length.toLocaleString("es-CL")} especies sin límite. Mostrar tantas cartas a la vez puede poner lento el navegador o tardar en renderizar.`;
-      } else {
-        advertenciaRendimiento.style.display = "none";
-        advertenciaRendimiento.textContent = "";
-      }
-
-      listaCartas.textContent = "";
-      if (filtradas.length === 0) {
-        listaCartas.innerHTML = `<div class="carta"><div class="sub">${soloOtros ? "No hay coincidencias con 'Solo otros jugadores'. Prueba limpiando filtros." : "No hay especies que coincidan con tu búsqueda o género."}</div></div>`;
-        return;
-      }
-
-      const fragment = document.createDocumentFragment();
-      filtradas.forEach((item) => {
-        const card = document.createElement("article");
-        card.className = "carta";
-        const asp = obtenerAspectoGenero(item.especie);
-        const genNombre = obtenerGenero(item.especie) || "Formicidae";
-
-        card.innerHTML = `
-          <canvas class="lienzo-especie" width="320" height="170"></canvas>
-          <div class="especie">${esc(item.especie)}</div>
-          <div class="fila-badges">
-            <span class="badge-sub">${esc(item.subfamilia || "Formicidae")}</span>
-            <span class="badge-aspecto">${esc(asp.icono)} Género ${esc(genNombre)}: ${esc(asp.rasgo)}</span>
-          </div>
-          <p class="dato">ℹ️ ${esc(item.info || "")}</p>
-          <p class="dato">🍽️ Alimentación: ${esc(item.alimentacion || "")}</p>
-          <p class="dato">🪽 Vuelo nupcial: ${esc(item.vueloNupcial || "")}</p>
-          <p class="dato">📍 Ubicación: ${esc(item.ubicacion || "")}</p>
-          <p class="dato">🏡 Nido: ${esc(item.nido || "")}</p>
-          <div class="descubridor">${esDeOtro(item) ? `🤝 Otro jugador: ${esc(item.apodo)}` : `🧭 Por: ${esc(item.apodo)}`}</div>
-        `;
-
-        dibujarIlustracion(card.querySelector("canvas"), item.especie, item.subfamilia || "Formicidae");
-        fragment.appendChild(card);
-      });
-      listaCartas.appendChild(fragment);
+      els.list.replaceChildren(frag);
+      els.count.textContent = `Mostrando ${slice.length} de ${state.filtered.length} fichas`;
+      els.moreBtn.hidden = state.visible >= state.filtered.length;
     }
 
-    render();
-    if (endpointUrl) sincronizarNube();
+    window.addEventListener("error", (ev) => {
+      pushIssue("err", `${ev.message || "Error de script"} (línea ${ev.lineno || "?"})`);
+    });
+
+    window.addEventListener("unhandledrejection", (ev) => {
+      pushIssue("err", `Promesa rechazada: ${String(ev.reason || "sin detalle")}`);
+    });
+
+    let debounceTimer;
+    els.select.addEventListener("change", (e) => {
+      state.species = e.target.value;
+      applyFilters();
+    });
+
+    els.search.addEventListener("input", (e) => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        state.query = e.target.value;
+        applyFilters();
+      }, 180);
+    });
+
+    els.moreBtn.addEventListener("click", () => {
+      state.visible += BATCH_SIZE;
+      render();
+    });
+
+    els.runAuditBtn.addEventListener("click", () => runDataAudit(state.all));
+    els.runTestsBtn.addEventListener("click", runSecurityTests);
+    els.clearAuditBtn.addEventListener("click", () => {
+      state.issues = [];
+      renderAudit();
+    });
+
+    buildSpeciesOptions(state.all);
+    applyFilters();
+    runDataAudit(state.all);
   </script>
 </body>
 </html>
