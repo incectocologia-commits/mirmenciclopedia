@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>InsectoSearch — Buscador de Mirmenciclopedia</title>
+  <title>Insecgle — Buscador de Insectopedia</title>
   <style>
     :root {
       --bg: #FAF7F2;
@@ -20,10 +20,11 @@
       font-family: Georgia, "Times New Roman", serif;
       line-height: 1.45;
     }
-    .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 48px; }
-    .hero { text-align: center; margin-bottom: 18px; }
-    .hero h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: -0.02em; }
-    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.88rem; }
+    .wrap { max-width: 840px; margin: 0 auto; padding: 26px 16px 48px; }
+    .hero { text-align: center; margin-bottom: 16px; }
+    .hero h1 { margin: 0 0 4px; font-size: 2.1rem; letter-spacing: -0.02em; }
+    .hero .sub { margin: 0 0 4px; font-style: italic; font-size: 0.95rem; opacity: 0.85; }
+    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.82rem; }
     .search-box {
       display: flex;
       gap: 8px;
@@ -40,6 +41,7 @@
       font: inherit;
       font-size: 1rem;
       outline: none;
+      min-width: 0;
     }
     button, .chip-btn {
       font: inherit;
@@ -47,19 +49,20 @@
       background: var(--surface);
       border: 1px solid var(--accent);
       border-radius: 999px;
-      padding: 8px 14px;
+      padding: 7px 13px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      font-size: 0.9rem;
     }
-    button.primary { background: var(--accent); color: var(--bg); }
-    button.active { background: var(--accent); color: var(--bg); }
+    button.primary, button.active { background: var(--accent); color: var(--bg); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
     .cam-panel {
       display: none;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -68,16 +71,17 @@
       margin-bottom: 12px;
     }
     .cam-panel.visible { display: flex; }
-    .cam-panel img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--accent); }
+    .cam-left { display: flex; align-items: center; gap: 10px; }
+    .cam-panel img { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--accent); }
     .resumen-ai {
       background: var(--surface);
       border: 1px solid var(--accent);
       border-radius: 8px;
       padding: 10px 14px;
       margin-bottom: 10px;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
     }
-    #meta { font-family: monospace; font-size: 0.82rem; color: var(--accent); margin-bottom: 10px; }
+    #meta { font-family: monospace; font-size: 0.8rem; color: var(--accent); margin-bottom: 10px; }
     .result {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -90,9 +94,9 @@
       align-items: center;
       gap: 12px;
     }
-    .result-title { margin: 0; font-size: 1.08rem; font-style: italic; }
-    .result-vulgar { font-size: 0.9rem; color: var(--ink); opacity: 0.85; }
-    .result-sub { font-family: monospace; font-size: 0.78rem; color: var(--accent); }
+    .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
+    .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
+    .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
     .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
     dialog {
       max-width: 520px;
@@ -112,12 +116,13 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <h1>InsectoSearch</h1>
-      <p id="fuente">Índice local + radar global (solo Insecta)</p>
+      <h1>Insecgle</h1>
+      <div class="sub">No te busca la vida, te busca el bicho (solo Insecta)</div>
+      <p id="fuente">Cargando secciones...</p>
     </header>
 
     <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Busca por nombre vulgar, científico, Generala o cerro..." autocomplete="off">
+      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o cerro..." autocomplete="off">
       <button class="primary" type="submit">Buscar</button>
     </form>
 
@@ -129,11 +134,14 @@
     </div>
 
     <section class="cam-panel" id="cam-panel" aria-live="polite">
-      <img id="cam-preview" alt="Captura de campo">
-      <div>
-        <div class="result-sub" id="cam-nombre">Foto cargada</div>
-        <div style="font-size:0.9rem;">Referencia visual local (sin IA pesada): elige un grupo arriba o busca por nombre.</div>
+      <div class="cam-left">
+        <img id="cam-preview" alt="Captura de campo">
+        <div>
+          <div class="result-sub" id="cam-nombre">Foto cargada</div>
+          <div style="font-size:0.88rem;">Referencia visual local: elige una sección arriba o busca el género.</div>
+        </div>
       </div>
+      <button id="cam-limpiar" type="button">Quitar</button>
     </section>
 
     <section class="resumen-ai" id="resumen-ai" aria-live="polite"></section>
@@ -143,6 +151,7 @@
     <div class="actions">
       <button id="btn-mas" type="button">Mostrar más</button>
       <button id="btn-global" type="button">Radar externo (iNaturalist)</button>
+      <button id="btn-reset" type="button">Restablecer</button>
     </div>
   </div>
 
@@ -166,12 +175,32 @@
 
   <script>
     const ESCLAVOS = [
-      "./datos/hormigas.json",
-      "./datos/mantis.json",
-      "./datos/escarabajos.json"
+      { tipo: "Hormigas", archivo: "./datos/hormigas.json" },
+      { tipo: "Mantis", archivo: "./datos/mantis.json" },
+      { tipo: "Escarabajos", archivo: "./datos/escarabajos.json" },
+      { tipo: "Mariposas y polillas", archivo: "./datos/lepidopteros.json" },
+      { tipo: "Chinches y pulgones", archivo: "./datos/hemipteros.json" },
+      { tipo: "Moscas y zancudos", archivo: "./datos/dipteros.json" },
+      { tipo: "Saltamontes y grillos", archivo: "./datos/ortopteros.json" },
+      { tipo: "Avispas y abejas", archivo: "./datos/himenopteros.json" },
+      { tipo: "Libélulas", archivo: "./datos/odonatos.json" }
     ];
-    const CHIPS = ["Todo", "Hormigas", "Mantis", "Escarabajos", "Generala"];
-    const BATCH = 8;
+
+    const CHIPS = [
+      "Todo",
+      "Hormigas",
+      "Mantis",
+      "Escarabajos",
+      "Mariposas y polillas",
+      "Chinches y pulgones",
+      "Moscas y zancudos",
+      "Saltamontes y grillos",
+      "Avispas y abejas",
+      "Libélulas",
+      "Generala"
+    ];
+
+    const BATCH = 6;
 
     const INTENCIONES = [
       { clave: /generala|reina|colonia/i, filtro: (x) => x._blob.includes("generala"), etiqueta: "colonias con Generala" },
@@ -185,7 +214,7 @@
         subgrupo: "Formicinae",
         nombre: "Camponotus chilensis",
         comun: "Hormiga carpintera negra",
-        fuente: "Esclavo local (verificado)",
+        fuente: "Base local (verificado)",
         habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
         dieta: "Mielada, néctar y presas chicas.",
         actividad: "Diurna y crepuscular; colonia iniciada por una Generala.",
@@ -198,13 +227,26 @@
         subgrupo: "Myrmicinae",
         nombre: "Solenopsis gayi",
         comun: "Hormiga de fuego chilena",
-        fuente: "Esclavo local (verificado)",
+        fuente: "Base local (verificado)",
         habitat: "Suelos pedregosos y matorral seco.",
         dieta: "Omnívora.",
         actividad: "Diurna en días templados.",
         conducta: "Reclutamiento rápido y aguijón.",
         nota: "Nativa defensiva.",
         meme: "Cero paciencia si le movís la piedra."
+      },
+      {
+        tipo: "Mantis",
+        subgrupo: "Mantodea · Mantidae",
+        nombre: "Coptopteryx gayi",
+        comun: "Mantis chilena",
+        fuente: "Base local (verificado)",
+        habitat: "Arbustos, matorrales, zarzas y huertos.",
+        dieta: "Insectívora por emboscada.",
+        actividad: "Diurna y crepuscular.",
+        conducta: "Camuflaje y captura con patas raptoras.",
+        nota: "Mantis nativa clásica de zona central y sur.",
+        meme: "Francotiradora del matorral."
       }
     ];
 
@@ -215,12 +257,14 @@
     const camPanel = document.getElementById("cam-panel");
     const camPreview = document.getElementById("cam-preview");
     const camNombre = document.getElementById("cam-nombre");
+    const camLimpiar = document.getElementById("cam-limpiar");
     const resumenEl = document.getElementById("resumen-ai");
     const metaEl = document.getElementById("meta");
     const fuenteEl = document.getElementById("fuente");
     const resEl = document.getElementById("resultados");
     const btnMas = document.getElementById("btn-mas");
     const btnGlobal = document.getElementById("btn-global");
+    const btnReset = document.getElementById("btn-reset");
 
     const modal = document.getElementById("modal");
     const mTitulo = document.getElementById("m-titulo");
@@ -252,230 +296,32 @@
         .trim();
     }
 
-    function esInsectoValido(item) {
-      return item && item.nombre && !/armadillidium\s+vulgare/i.test(item.nombre);
+    function normalizarTipo(raw = "", defecto = "Insecta") {
+      const t = limpiarTexto(raw);
+      if (t.includes("mantis") || t.includes("mantodea")) return "Mantis";
+      if (t.includes("hormig") || t.includes("formicid")) return "Hormigas";
+      if (t.includes("escarabaj") || t.includes("coleopter")) return "Escarabajos";
+      if (t.includes("maripos") || t.includes("polill") || t.includes("lepidopter")) return "Mariposas y polillas";
+      if (t.includes("chinch") || t.includes("pulgon") || t.includes("hemipter")) return "Chinches y pulgones";
+      if (t.includes("mosc") || t.includes("zancud") || t.includes("dipter")) return "Moscas y zancudos";
+      if (t.includes("saltamont") || t.includes("grill") || t.includes("ortopter")) return "Saltamontes y grillos";
+      if (t.includes("avisp") || t.includes("abej") || t.includes("himenopter")) return "Avispas y abejas";
+      if (t.includes("libelul") || t.includes("odonat")) return "Libélulas";
+      return raw || defecto;
     }
 
-    function indexar(lista, fuenteDefecto = "Esclavo local (verificado)") {
+    function esInsectoValido(item) {
+      if (!item || !item.nombre) return false;
+      const n = limpiarTexto(item.nombre);
+      return !/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(n);
+    }
+
+    function indexar(lista, fuenteDefecto = "Esclavo local") {
       const vistos = new Set(indice.map((x) => limpiarTexto(x.nombre)));
       for (const item of lista) {
         if (!esInsectoValido(item)) continue;
         const key = limpiarTexto(item.nombre);
         if (vistos.has(key)) continue;
         vistos.add(key);
-        const comun = item.comun || item.vulgar || "";
-        const blob = limpiarTexto(
-          `${item.nombre} ${comun} ${item.tipo || ""} ${item.subgrupo || ""} ${item.habitat || ""} ${item.actividad || ""} ${item.nota || ""}`
-        );
-        indice.push({ ...item, comun, fuente: item.fuente || fuenteDefecto, _blob: blob });
-      }
-    }
-
-    async function cargarLocales() {
-      indexar(BASE);
-      let ok = 0;
-      for (const ruta of ESCLAVOS) {
-        try {
-          const r = await fetch(ruta, { cache: "no-store" });
-          if (!r.ok) continue;
-          const data = await r.json();
-          if (Array.isArray(data)) {
-            indexar(data);
-            ok += 1;
-          }
-        } catch (_) {}
-      }
-      fuenteEl.textContent = `Esclavos locales: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
-      ejecutarBusqueda();
-    }
-
-    function interpretarConsulta(textoCrudo) {
-      const reglasActivas = INTENCIONES.filter((r) => r.clave.test(textoCrudo));
-      const palabrasLibres = limpiarTexto(textoCrudo)
-        .split(/\s+/)
-        .filter((w) => w.length > 2 && !["como", "cual", "que", "los", "las", "del", "con", "para", "por", "una", "uno"].includes(w));
-      return { reglasActivas, palabrasLibres };
-    }
-
-    function puntuarMatch(item, qLimpio, palabrasLibres) {
-      if (!qLimpio) return 0;
-      const cientifico = limpiarTexto(item.nombre);
-      const vulgar = limpiarTexto(item.comun || "");
-      if (cientifico === qLimpio || vulgar === qLimpio) return 120;
-      if (cientifico.startsWith(qLimpio) || vulgar.startsWith(qLimpio)) return 85;
-      if (cientifico.includes(qLimpio) || vulgar.includes(qLimpio)) return 55;
-      const hits = palabrasLibres.filter((p) => item._blob.includes(p)).length;
-      if (hits > 0) return hits * 20;
-      return -1;
-    }
-
-    function abrirModal(item) {
-      actual = item;
-      modoMeme = false;
-      pintarModal();
-      if (typeof modal.showModal === "function") modal.showModal();
-    }
-
-    function pintarModal() {
-      if (!actual) return;
-      mTitulo.textContent = actual.nombre;
-      mTipo.textContent = actual.subgrupo ? `${actual.tipo} · ${actual.subgrupo}` : actual.tipo;
-      mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
-      mFuente.textContent = actual.fuente || "Catálogo";
-      mHabitat.textContent = actual.habitat || "Sin dato";
-      mDieta.textContent = actual.dieta || "Sin dato";
-      mActividad.textContent = actual.actividad || "Sin dato";
-      mConducta.textContent = actual.conducta || "Sin dato";
-      mNota.textContent = modoMeme ? (actual.meme || actual.nota || "Sin meme") : (actual.nota || "Sin nota");
-      mModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
-    }
-
-    function renderLote() {
-      const lote = matches.slice(cursor, cursor + BATCH);
-      const frag = document.createDocumentFragment();
-      for (const item of lote) {
-        const row = document.createElement("article");
-        row.className = "result";
-
-        const info = document.createElement("div");
-        const sub = document.createElement("div");
-        sub.className = "result-sub";
-        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : (item.tipo || "Insecta")} · ${item.fuente}`;
-
-        const h2 = document.createElement("h2");
-        h2.className = "result-title";
-        h2.textContent = item.nombre;
-
-        info.append(sub, h2);
-        if (item.comun) {
-          const vulgar = document.createElement("div");
-          vulgar.className = "result-vulgar";
-          vulgar.textContent = item.comun;
-          info.appendChild(vulgar);
-        }
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = "Mostrar información";
-        btn.addEventListener("click", () => abrirModal(item));
-
-        row.append(info, btn);
-        frag.appendChild(row);
-      }
-      resEl.appendChild(frag);
-      cursor += lote.length;
-
-      const restan = Math.max(0, matches.length - cursor);
-      btnMas.disabled = restan === 0;
-      btnMas.textContent = restan ? `Mostrar más (${Math.min(BATCH, restan)})` : "Fin de resultados";
-    }
-
-    function ejecutarBusqueda() {
-      const textoCrudo = qInput.value.trim();
-      const qLimpio = limpiarTexto(textoCrudo);
-      const { reglasActivas, palabrasLibres } = interpretarConsulta(textoCrudo);
-
-      const scored = [];
-      for (const item of indice) {
-        const okChip =
-          chipActivo === "Todo" ||
-          (chipActivo === "Generala" && item._blob.includes("generala")) ||
-          item.tipo === chipActivo;
-        if (!okChip) continue;
-
-        const okReglas = reglasActivas.every((r) => r.filtro(item));
-        const score = qLimpio ? puntuarMatch(item, qLimpio, palabrasLibres) : 0;
-        if (qLimpio && score < 0 && !okReglas) continue;
-        scored.push({ item, score: score < 0 ? 5 : score });
-      }
-
-      if (qLimpio) scored.sort((a, b) => b.score - a.score);
-      matches = scored.map((s) => s.item);
-
-      const pistas = reglasActivas.map((r) => r.etiqueta);
-      if (textoCrudo || pistas.length) {
-        resumenEl.textContent = `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` con filtro de ${pistas.join(", ")}` : ""}. Verifica fichas externas antes de citar.`;
-      } else {
-        resumenEl.textContent = `Modo atlas: ${matches.length} especies listas en el índice. Busca por nombre vulgar, científico o consulta natural.`;
-      }
-
-      resEl.textContent = "";
-      cursor = 0;
-      metaEl.textContent = `Resultados: ${matches.length}${textoCrudo ? ` para "${textoCrudo}"` : ""}`;
-      renderLote();
-    }
-
-    async function buscarGlobal() {
-      const q = encodeURIComponent(qInput.value.trim());
-      btnGlobal.disabled = true;
-      btnGlobal.textContent = "Consultando...";
-      try {
-        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=15&page=${paginaApi}${q ? `&q=${q}` : ""}`;
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("HTTP");
-        const json = await r.json();
-        const items = (json.results || []).map((t) => ({
-          tipo: "Insecta (global)",
-          subgrupo: t.iconic_taxon_name || "Insecta",
-          nombre: t.name,
-          comun: t.preferred_common_name || "",
-          fuente: "Fuente externa por verificar (iNaturalist)",
-          habitat: "Registro global iNaturalist (verificar distribución local).",
-          dieta: "Variable según familia.",
-          actividad: "Según especie.",
-          conducta: "Ficha traída por radar externo.",
-          nota: t.preferred_common_name ? `Nombre común reportado: ${t.preferred_common_name}.` : "Especie de Insecta por verificar.",
-          meme: "Salió del radar global."
-        }));
-        indexar(items, "Fuente externa por verificar (iNaturalist)");
-        paginaApi += 1;
-        ejecutarBusqueda();
-      } catch (_) {
-        fuenteEl.textContent = "Sin conexión al radar global; mostrando solo índice local.";
-      } finally {
-        btnGlobal.disabled = false;
-        btnGlobal.textContent = "Radar externo (iNaturalist)";
-      }
-    }
-
-    function renderChips() {
-      for (const c of CHIPS) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = c;
-        b.classList.toggle("active", c === chipActivo);
-        b.addEventListener("click", () => {
-          chipActivo = c;
-          chipsEl.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.textContent === chipActivo));
-          ejecutarBusqueda();
-        });
-        chipsEl.appendChild(b);
-      }
-    }
-
-    camInput.addEventListener("change", () => {
-      const file = camInput.files && camInput.files[0];
-      if (!file) return;
-      camPreview.src = URL.createObjectURL(file);
-      camNombre.textContent = `Foto: ${file.name}`;
-      camPanel.classList.add("visible");
-    });
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      ejecutarBusqueda();
-    });
-    qInput.addEventListener("input", () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(ejecutarBusqueda, 120);
-    });
-    btnMas.addEventListener("click", renderLote);
-    btnGlobal.addEventListener("click", buscarGlobal);
-    mModo.addEventListener("click", () => { modoMeme = !modoMeme; pintarModal(); });
-    mCerrar.addEventListener("click", () => modal.close());
-
-    renderChips();
-    cargarLocales();
-  </script>
-</body>
-</html>
+        const tipo = normalizarTipo(item.tipo, "Insecta");
+        const comun
