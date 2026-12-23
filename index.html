@@ -1,285 +1,4 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insecgle — Buscador de Insectopedia</title>
-  <style>
-    :root {
-      --bg: #FAF7F2;
-      --surface: #EDEAE2;
-      --accent: #6B4A35;
-      --ink: #2E241E;
-      --line: rgba(107, 74, 53, 0.28);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: Georgia, "Times New Roman", serif;
-      line-height: 1.45;
-    }
-    .wrap { max-width: 840px; margin: 0 auto; padding: 26px 16px 48px; }
-    .hero { text-align: center; margin-bottom: 16px; }
-    .hero h1 { margin: 0 0 4px; font-size: 2.1rem; letter-spacing: -0.02em; }
-    .hero .sub { margin: 0 0 4px; font-style: italic; font-size: 0.95rem; opacity: 0.85; }
-    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.82rem; }
-    .search-box {
-      display: flex;
-      gap: 8px;
-      background: var(--surface);
-      border: 2px solid var(--accent);
-      border-radius: 999px;
-      padding: 6px 8px 6px 16px;
-    }
-    .search-box input {
-      flex: 1;
-      border: 0;
-      background: transparent;
-      color: var(--ink);
-      font: inherit;
-      font-size: 1rem;
-      outline: none;
-      min-width: 0;
-    }
-    button, .chip-btn {
-      font: inherit;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 999px;
-      padding: 7px 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.9rem;
-    }
-    button.primary, button.active { background: var(--accent); color: var(--bg); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
-    .cam-panel {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
-    .cam-panel.visible { display: flex; }
-    .cam-left { display: flex; align-items: center; gap: 10px; }
-    .cam-panel img { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--accent); }
-    .resumen-ai {
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
-      font-size: 0.92rem;
-    }
-    #meta { font-family: monospace; font-size: 0.8rem; color: var(--accent); margin-bottom: 10px; }
-    .result {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--accent);
-      border-radius: 4px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
-    .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
-    .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
-    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-    dialog {
-      max-width: 520px;
-      width: calc(100% - 24px);
-      background: var(--bg);
-      color: var(--ink);
-      border: 2px solid var(--accent);
-      border-radius: 6px;
-      padding: 18px;
-    }
-    dialog::backdrop { background: rgba(46, 36, 30, 0.55); }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .modal-head h2 { margin: 0; font-style: italic; font-size: 1.2rem; }
-    .modal-grid { display: grid; gap: 8px; margin: 12px 0; font-size: 0.94rem; }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header class="hero">
-      <h1>Insecgle</h1>
-      <div class="sub">No te busca la vida, te busca el bicho (solo Insecta)</div>
-      <p id="fuente">Cargando secciones...</p>
-    </header>
-
-    <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o cerro..." autocomplete="off">
-      <button class="primary" type="submit">Buscar</button>
-    </form>
-
-    <div class="chips" id="chips">
-      <label class="chip-btn">
-        Cámara
-        <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
-      </label>
-    </div>
-
-    <section class="cam-panel" id="cam-panel" aria-live="polite">
-      <div class="cam-left">
-        <img id="cam-preview" alt="Captura de campo">
-        <div>
-          <div class="result-sub" id="cam-nombre">Foto cargada</div>
-          <div style="font-size:0.88rem;">Referencia visual local: elige una sección arriba o busca el género.</div>
-        </div>
-      </div>
-      <button id="cam-limpiar" type="button">Quitar</button>
-    </section>
-
-    <section class="resumen-ai" id="resumen-ai" aria-live="polite"></section>
-    <div id="meta"></div>
-    <main id="resultados" aria-live="polite"></main>
-
-    <div class="actions">
-      <button id="btn-mas" type="button">Mostrar más</button>
-      <button id="btn-global" type="button">Radar externo (iNaturalist)</button>
-      <button id="btn-reset" type="button">Restablecer</button>
-    </div>
-  </div>
-
-  <dialog id="modal">
-    <div class="modal-head">
-      <h2 id="m-titulo"></h2>
-      <button id="m-cerrar" type="button">Cerrar</button>
-    </div>
-    <div class="result-sub" id="m-tipo"></div>
-    <div class="modal-grid">
-      <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
-      <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
-      <div><strong>Dónde vive:</strong> <span id="m-habitat"></span></div>
-      <div><strong>Dieta:</strong> <span id="m-dieta"></span></div>
-      <div><strong>Actividad:</strong> <span id="m-actividad"></span></div>
-      <div><strong>Conducta:</strong> <span id="m-conducta"></span></div>
-      <div id="m-nota"></div>
-    </div>
-    <button id="m-modo" type="button">Modo: Serio</button>
-  </dialog>
-
-  <script>
-    const ESCLAVOS = [
-      { tipo: "Hormigas", archivo: "./datos/hormigas.json" },
-      { tipo: "Mantis", archivo: "./datos/mantis.json" },
-      { tipo: "Escarabajos", archivo: "./datos/escarabajos.json" },
-      { tipo: "Mariposas y polillas", archivo: "./datos/lepidopteros.json" },
-      { tipo: "Chinches y pulgones", archivo: "./datos/hemipteros.json" },
-      { tipo: "Moscas y zancudos", archivo: "./datos/dipteros.json" },
-      { tipo: "Saltamontes y grillos", archivo: "./datos/ortopteros.json" },
-      { tipo: "Avispas y abejas", archivo: "./datos/himenopteros.json" },
-      { tipo: "Libélulas", archivo: "./datos/odonatos.json" }
-    ];
-
-    const CHIPS = [
-      "Todo",
-      "Hormigas",
-      "Mantis",
-      "Escarabajos",
-      "Mariposas y polillas",
-      "Chinches y pulgones",
-      "Moscas y zancudos",
-      "Saltamontes y grillos",
-      "Avispas y abejas",
-      "Libélulas",
-      "Generala"
-    ];
-
-    const BATCH = 6;
-
-    const INTENCIONES = [
-      { clave: /generala|reina|colonia/i, filtro: (x) => x._blob.includes("generala"), etiqueta: "colonias con Generala" },
-      { clave: /nocturn|noche/i, filtro: (x) => x._blob.includes("nocturn"), etiqueta: "actividad nocturna" },
-      { clave: /cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("matorral") || x._blob.includes("nativ"), etiqueta: "hábitat nativo de campo" }
-    ];
-
-    const BASE = [
-      {
-        tipo: "Hormigas",
-        subgrupo: "Formicinae",
-        nombre: "Camponotus chilensis",
-        comun: "Hormiga carpintera negra",
-        fuente: "Base local (verificada)",
-        habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
-        dieta: "Mielada, néctar y presas pequeñas.",
-        actividad: "Diurna y crepuscular; colonia iniciada por una Generala.",
-        conducta: "Defensa con mordida y ácido fórmico.",
-        nota: "Hormiga carpintera nativa de gran tamaño.",
-        meme: "La Generala del cerro."
-      },
-      {
-        tipo: "Hormigas",
-        subgrupo: "Myrmicinae",
-        nombre: "Solenopsis gayi",
-        comun: "Hormiga de fuego chilena",
-        fuente: "Base local (verificada)",
-        habitat: "Suelos pedregosos y matorral seco.",
-        dieta: "Omnívora.",
-        actividad: "Diurna en días templados.",
-        conducta: "Reclutamiento rápido y aguijón.",
-        nota: "Nativa defensiva.",
-        meme: "Cero paciencia si le mueves la piedra."
-      },
-      {
-        tipo: "Mantis",
-        subgrupo: "Mantodea · Mantidae",
-        nombre: "Coptopteryx gayi",
-        comun: "Mantis chilena",
-        fuente: "Base local (verificada)",
-        habitat: "Arbustos, matorrales, zarzas y huertos.",
-        dieta: "Insectívora por emboscada.",
-        actividad: "Diurna y crepuscular.",
-        conducta: "Camuflaje y captura con patas raptoras.",
-        nota: "Mantis nativa clásica de zona central y sur.",
-        meme: "Francotiradora del matorral."
-      }
-    ];
-
-    const form = document.getElementById("form-buscar");
-    const qInput = document.getElementById("q");
-    const chipsEl = document.getElementById("chips");
-    const camInput = document.getElementById("cam-input");
-    const camPanel = document.getElementById("cam-panel");
-    const camPreview = document.getElementById("cam-preview");
-    const camNombre = document.getElementById("cam-nombre");
-    const camLimpiar = document.getElementById("cam-limpiar");
-    const resumenEl = document.getElementById("resumen-ai");
-    const metaEl = document.getElementById("meta");
-    const fuenteEl = document.getElementById("fuente");
-    const resEl = document.getElementById("resultados");
-    const btnMas = document.getElementById("btn-mas");
-    const btnGlobal = document.getElementById("btn-global");
-    const btnReset = document.getElementById("btn-reset");
-
-    const modal = document.getElementById("modal");
-    const mTitulo = document.getElementById("m-titulo");
-    const mTipo = document.getElementById("m-tipo");
-    const mVulgar = document.getElementById("m-vulgar");
-    const mFuente = document.getElementById("m-fuente");
-    const mHabitat = document.getElementById("m-habitat");
-    const mDieta = document.getElementById("m-dieta");
-    const mActividad = document.getElementById("m-actividad");
-    const mConducta = document.getElementById("m-conducta");
-    const mNota = document.getElementById("m-nota");
-    const mModo = document.getElementById("m-modo");
-    const mCerrar = document.getElementById("m-cerrar");
-
-    let indice = [];
+let indice = [];
     let matches = [];
     let chipActivo = "Todo";
     let cursor = 0;
@@ -335,6 +54,12 @@
 
     async function cargarEsclavosSeccion() {
       indexar(BASE, "Base local (verificada)");
+      if (location.protocol === "file:") {
+        fuenteEl.textContent = "Modo archivo local: usando base (sube a GitHub Pages para JSON)";
+        ejecutarBusqueda();
+        return;
+      }
+
       const pedidos = ESCLAVOS.map(async (esc) => {
         const res = await fetch(esc.archivo, { cache: "no-store" });
         if (!res.ok) throw new Error(esc.tipo);
@@ -347,12 +72,9 @@
       });
 
       const resultados = await Promise.allSettled(pedidos);
-      let ok = 0;
+      const ok = resultados.filter((r) => r.status === "fulfilled").length;
       for (const r of resultados) {
-        if (r.status === "fulfilled") {
-          indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
-          ok += 1;
-        }
+        if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
       }
       fuenteEl.textContent = `Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
       ejecutarBusqueda();
@@ -374,8 +96,7 @@
       if (cientifico.startsWith(qLimpio) || vulgar.startsWith(qLimpio)) return 85;
       if (cientifico.includes(qLimpio) || vulgar.includes(qLimpio)) return 55;
       const hits = palabrasLibres.filter((p) => item._blob.includes(p)).length;
-      if (hits > 0) return hits * 20;
-      return -1;
+      return hits > 0 ? hits * 20 : -1;
     }
 
     function abrirModal(item) {
@@ -383,6 +104,12 @@
       modoMeme = false;
       pintarModal();
       if (typeof modal.showModal === "function") modal.showModal();
+      else modal.setAttribute("open", "");
+    }
+
+    function cerrarModal() {
+      if (typeof modal.close === "function" && modal.open) modal.close();
+      else modal.removeAttribute("open");
     }
 
     function pintarModal() {
@@ -426,8 +153,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = "Mostrar información";
-        btn.addEventListener("click", () => abrirModal(item));
-
+        btn.dataset.nombre = item.nombre;
         row.append(info, btn);
         frag.appendChild(row);
       }
@@ -462,11 +188,9 @@
       matches = scored.map((s) => s.item);
 
       const pistas = reglasActivas.map((r) => r.etiqueta);
-      if (textoCrudo || pistas.length) {
-        resumenEl.textContent = `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` (${pistas.join(", ")})` : ""}.`;
-      } else {
-        resumenEl.textContent = `Índice activo: ${matches.length} especies listas en ${chipActivo}. Busca por nombre vulgar, científico o consulta natural.`;
-      }
+      resumenEl.textContent = textoCrudo || pistas.length
+        ? `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
+        : `Índice activo: ${matches.length} especies listas en ${chipActivo}.`;
 
       resEl.textContent = "";
       cursor = 0;
@@ -508,16 +232,13 @@
     }
 
     function renderChips() {
+      chipsEl.querySelectorAll("button[data-chip]").forEach((b) => b.remove());
       for (const c of CHIPS) {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = c;
+        b.dataset.chip = c;
         b.classList.toggle("active", c === chipActivo);
-        b.addEventListener("click", () => {
-          chipActivo = c;
-          chipsEl.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.textContent === chipActivo));
-          ejecutarBusqueda();
-        });
         chipsEl.appendChild(b);
       }
     }
@@ -532,6 +253,36 @@
       camPanel.classList.remove("visible");
     }
 
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      if (btn.dataset.chip) {
+        chipActivo = btn.dataset.chip;
+        renderChips();
+        ejecutarBusqueda();
+        return;
+      }
+      if (btn.dataset.nombre) {
+        const item = indice.find((x) => x.nombre === btn.dataset.nombre);
+        if (item) abrirModal(item);
+        return;
+      }
+      if (btn === btnMas) renderLote();
+      else if (btn === btnGlobal) buscarGlobal();
+      else if (btn === camLimpiar) limpiarCamara();
+      else if (btn === mModo) { modoMeme = !modoMeme; pintarModal(); }
+      else if (btn === mCerrar) cerrarModal();
+      else if (btn === btnReset) {
+        qInput.value = "";
+        chipActivo = "Todo";
+        paginaApi = 1;
+        limpiarCamara();
+        renderChips();
+        ejecutarBusqueda();
+      }
+    });
+
     camInput.addEventListener("change", () => {
       const file = camInput.files && camInput.files[0];
       if (!file) return;
@@ -542,16 +293,6 @@
       camPanel.classList.add("visible");
     });
 
-    camLimpiar.addEventListener("click", limpiarCamara);
-
-    btnReset.addEventListener("click", () => {
-      qInput.value = "";
-      chipActivo = "Todo";
-      chipsEl.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.textContent === "Todo"));
-      limpiarCamara();
-      ejecutarBusqueda();
-    });
-
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       ejecutarBusqueda();
@@ -560,13 +301,6 @@
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(ejecutarBusqueda, 120);
     });
-    btnMas.addEventListener("click", renderLote);
-    btnGlobal.addEventListener("click", buscarGlobal);
-    mModo.addEventListener("click", () => { modoMeme = !modoMeme; pintarModal(); });
-    mCerrar.addEventListener("click", () => modal.close());
 
     renderChips();
     cargarEsclavosSeccion();
-  </script>
-</body>
-</html>
