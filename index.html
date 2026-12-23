@@ -214,12 +214,12 @@
         subgrupo: "Formicinae",
         nombre: "Camponotus chilensis",
         comun: "Hormiga carpintera negra",
-        fuente: "Base local (verificado)",
+        fuente: "Base local (verificada)",
         habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
-        dieta: "Mielada, néctar y presas chicas.",
+        dieta: "Mielada, néctar y presas pequeñas.",
         actividad: "Diurna y crepuscular; colonia iniciada por una Generala.",
         conducta: "Defensa con mordida y ácido fórmico.",
-        nota: "Hormiga carpintera nativa de gran porte.",
+        nota: "Hormiga carpintera nativa de gran tamaño.",
         meme: "La Generala del cerro."
       },
       {
@@ -227,20 +227,20 @@
         subgrupo: "Myrmicinae",
         nombre: "Solenopsis gayi",
         comun: "Hormiga de fuego chilena",
-        fuente: "Base local (verificado)",
+        fuente: "Base local (verificada)",
         habitat: "Suelos pedregosos y matorral seco.",
         dieta: "Omnívora.",
         actividad: "Diurna en días templados.",
         conducta: "Reclutamiento rápido y aguijón.",
         nota: "Nativa defensiva.",
-        meme: "Cero paciencia si le movís la piedra."
+        meme: "Cero paciencia si le mueves la piedra."
       },
       {
         tipo: "Mantis",
         subgrupo: "Mantodea · Mantidae",
         nombre: "Coptopteryx gayi",
         comun: "Mantis chilena",
-        fuente: "Base local (verificado)",
+        fuente: "Base local (verificada)",
         habitat: "Arbustos, matorrales, zarzas y huertos.",
         dieta: "Insectívora por emboscada.",
         actividad: "Diurna y crepuscular.",
@@ -287,6 +287,7 @@
     let actual = null;
     let modoMeme = false;
     let debounceTimer = null;
+    let fotoUrlActiva = null;
 
     function limpiarTexto(txt = "") {
       return String(txt)
@@ -324,4 +325,248 @@
         if (vistos.has(key)) continue;
         vistos.add(key);
         const tipo = normalizarTipo(item.tipo, "Insecta");
-        const comun
+        const comun = item.comun || item.vulgar || "";
+        const blob = limpiarTexto(
+          `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${item.habitat || ""} ${item.actividad || ""} ${item.nota || ""}`
+        );
+        indice.push({ ...item, tipo, comun, fuente: item.fuente || fuenteDefecto, _blob: blob });
+      }
+    }
+
+    async function cargarEsclavosSeccion() {
+      indexar(BASE, "Base local (verificada)");
+      const pedidos = ESCLAVOS.map(async (esc) => {
+        const res = await fetch(esc.archivo, { cache: "no-store" });
+        if (!res.ok) throw new Error(esc.tipo);
+        const data = await res.json();
+        if (!Array.isArray(data)) return { esc, data: [] };
+        return {
+          esc,
+          data: data.map((item) => ({ ...item, tipo: normalizarTipo(item.tipo, esc.tipo) }))
+        };
+      });
+
+      const resultados = await Promise.allSettled(pedidos);
+      let ok = 0;
+      for (const r of resultados) {
+        if (r.status === "fulfilled") {
+          indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
+          ok += 1;
+        }
+      }
+      fuenteEl.textContent = `Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
+      ejecutarBusqueda();
+    }
+
+    function interpretarConsulta(textoCrudo) {
+      const reglasActivas = INTENCIONES.filter((r) => r.clave.test(textoCrudo));
+      const palabrasLibres = limpiarTexto(textoCrudo)
+        .split(/\s+/)
+        .filter((w) => w.length > 2 && !["como", "cual", "que", "los", "las", "del", "con", "para", "por", "una", "uno"].includes(w));
+      return { reglasActivas, palabrasLibres };
+    }
+
+    function puntuarMatch(item, qLimpio, palabrasLibres) {
+      if (!qLimpio) return 0;
+      const cientifico = limpiarTexto(item.nombre);
+      const vulgar = limpiarTexto(item.comun || "");
+      if (cientifico === qLimpio || vulgar === qLimpio) return 120;
+      if (cientifico.startsWith(qLimpio) || vulgar.startsWith(qLimpio)) return 85;
+      if (cientifico.includes(qLimpio) || vulgar.includes(qLimpio)) return 55;
+      const hits = palabrasLibres.filter((p) => item._blob.includes(p)).length;
+      if (hits > 0) return hits * 20;
+      return -1;
+    }
+
+    function abrirModal(item) {
+      actual = item;
+      modoMeme = false;
+      pintarModal();
+      if (typeof modal.showModal === "function") modal.showModal();
+    }
+
+    function pintarModal() {
+      if (!actual) return;
+      mTitulo.textContent = actual.nombre;
+      mTipo.textContent = actual.subgrupo ? `${actual.tipo} · ${actual.subgrupo}` : actual.tipo;
+      mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
+      mFuente.textContent = actual.fuente || "Catálogo";
+      mHabitat.textContent = actual.habitat || "Sin dato";
+      mDieta.textContent = actual.dieta || "Sin dato";
+      mActividad.textContent = actual.actividad || "Sin dato";
+      mConducta.textContent = actual.conducta || "Sin dato";
+      mNota.textContent = modoMeme ? (actual.meme || actual.nota || "Sin meme") : (actual.nota || "Sin nota");
+      mModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
+    }
+
+    function renderLote() {
+      const lote = matches.slice(cursor, cursor + BATCH);
+      const frag = document.createDocumentFragment();
+      for (const item of lote) {
+        const row = document.createElement("article");
+        row.className = "result";
+
+        const info = document.createElement("div");
+        const sub = document.createElement("div");
+        sub.className = "result-sub";
+        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.fuente}`;
+
+        const h2 = document.createElement("h2");
+        h2.className = "result-title";
+        h2.textContent = item.nombre;
+
+        info.append(sub, h2);
+        if (item.comun) {
+          const vulgar = document.createElement("div");
+          vulgar.className = "result-vulgar";
+          vulgar.textContent = item.comun;
+          info.appendChild(vulgar);
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Mostrar información";
+        btn.addEventListener("click", () => abrirModal(item));
+
+        row.append(info, btn);
+        frag.appendChild(row);
+      }
+      resEl.appendChild(frag);
+      cursor += lote.length;
+
+      const restan = Math.max(0, matches.length - cursor);
+      btnMas.disabled = restan === 0;
+      btnMas.textContent = restan ? `Mostrar más (${Math.min(BATCH, restan)})` : "Fin de resultados";
+    }
+
+    function ejecutarBusqueda() {
+      const textoCrudo = qInput.value.trim();
+      const qLimpio = limpiarTexto(textoCrudo);
+      const { reglasActivas, palabrasLibres } = interpretarConsulta(textoCrudo);
+
+      const scored = [];
+      for (const item of indice) {
+        const okChip =
+          chipActivo === "Todo" ||
+          (chipActivo === "Generala" && item._blob.includes("generala")) ||
+          item.tipo === chipActivo;
+        if (!okChip) continue;
+
+        const score = qLimpio ? puntuarMatch(item, qLimpio, palabrasLibres) : 0;
+        if (qLimpio && score < 0) continue;
+        const bonusRegla = reglasActivas.some((r) => r.filtro(item)) ? 10 : 0;
+        scored.push({ item, score: score + bonusRegla });
+      }
+
+      if (qLimpio) scored.sort((a, b) => b.score - a.score);
+      matches = scored.map((s) => s.item);
+
+      const pistas = reglasActivas.map((r) => r.etiqueta);
+      if (textoCrudo || pistas.length) {
+        resumenEl.textContent = `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` (${pistas.join(", ")})` : ""}.`;
+      } else {
+        resumenEl.textContent = `Índice activo: ${matches.length} especies listas en ${chipActivo}. Busca por nombre vulgar, científico o consulta natural.`;
+      }
+
+      resEl.textContent = "";
+      cursor = 0;
+      metaEl.textContent = `Resultados: ${matches.length}${textoCrudo ? ` para "${textoCrudo}"` : ""}`;
+      renderLote();
+    }
+
+    async function buscarGlobal() {
+      const q = encodeURIComponent(qInput.value.trim());
+      btnGlobal.disabled = true;
+      btnGlobal.textContent = "Consultando...";
+      try {
+        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=15&page=${paginaApi}${q ? `&q=${q}` : ""}`;
+        const r = await fetch(url);
+        if (!r.ok) throw new Error("HTTP");
+        const json = await r.json();
+        const items = (json.results || []).map((t) => ({
+          tipo: "Insecta (global)",
+          subgrupo: t.iconic_taxon_name || "Insecta",
+          nombre: t.name,
+          comun: t.preferred_common_name || "",
+          fuente: "Radar externo por verificar (iNaturalist)",
+          habitat: "Registro global iNaturalist (verificar distribución local).",
+          dieta: "Variable según familia.",
+          actividad: "Según especie.",
+          conducta: "Ficha traída por consulta.",
+          nota: t.preferred_common_name ? `Nombre común reportado: ${t.preferred_common_name}.` : "Especie de Insecta por verificar.",
+          meme: "Llegó directo desde el radar externo."
+        }));
+        indexar(items, "Radar externo por verificar (iNaturalist)");
+        paginaApi += 1;
+        ejecutarBusqueda();
+      } catch (_) {
+        fuenteEl.textContent = "Sin conexión al radar externo; mostrando secciones locales.";
+      } finally {
+        btnGlobal.disabled = false;
+        btnGlobal.textContent = "Radar externo (iNaturalist)";
+      }
+    }
+
+    function renderChips() {
+      for (const c of CHIPS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = c;
+        b.classList.toggle("active", c === chipActivo);
+        b.addEventListener("click", () => {
+          chipActivo = c;
+          chipsEl.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.textContent === chipActivo));
+          ejecutarBusqueda();
+        });
+        chipsEl.appendChild(b);
+      }
+    }
+
+    function limpiarCamara() {
+      camInput.value = "";
+      if (fotoUrlActiva) {
+        URL.revokeObjectURL(fotoUrlActiva);
+        fotoUrlActiva = null;
+      }
+      camPreview.removeAttribute("src");
+      camPanel.classList.remove("visible");
+    }
+
+    camInput.addEventListener("change", () => {
+      const file = camInput.files && camInput.files[0];
+      if (!file) return;
+      if (fotoUrlActiva) URL.revokeObjectURL(fotoUrlActiva);
+      fotoUrlActiva = URL.createObjectURL(file);
+      camPreview.src = fotoUrlActiva;
+      camNombre.textContent = `Foto: ${file.name}`;
+      camPanel.classList.add("visible");
+    });
+
+    camLimpiar.addEventListener("click", limpiarCamara);
+
+    btnReset.addEventListener("click", () => {
+      qInput.value = "";
+      chipActivo = "Todo";
+      chipsEl.querySelectorAll("button").forEach((btn) => btn.classList.toggle("active", btn.textContent === "Todo"));
+      limpiarCamara();
+      ejecutarBusqueda();
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      ejecutarBusqueda();
+    });
+    qInput.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(ejecutarBusqueda, 120);
+    });
+    btnMas.addEventListener("click", renderLote);
+    btnGlobal.addEventListener("click", buscarGlobal);
+    mModo.addEventListener("click", () => { modoMeme = !modoMeme; pintarModal(); });
+    mCerrar.addEventListener("click", () => modal.close());
+
+    renderChips();
+    cargarEsclavosSeccion();
+  </script>
+</body>
+</html>
