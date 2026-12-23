@@ -98,6 +98,26 @@
     .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
     .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
     .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .cola-box {
+      display: none;
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .cola-box.visible { display: block; }
+    .cola-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .cola-box pre {
+      margin: 0;
+      max-height: 220px;
+      overflow: auto;
+      font-size: 0.78rem;
+      background: var(--bg);
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+    }
     dialog {
       max-width: 520px;
       width: calc(100% - 24px);
@@ -118,11 +138,11 @@
     <header class="hero">
       <h1>Insecgle</h1>
       <div class="sub">No te busca la vida, te busca el bicho (solo Insecta)</div>
-      <p id="fuente">Cargando secciones...</p>
+      <p id="fuente">Mando manual activo: solo base local cargada</p>
     </header>
 
     <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o cerro..." autocomplete="off">
+      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o especie a investigar..." autocomplete="off">
       <button class="primary" type="submit">Buscar</button>
     </form>
 
@@ -150,9 +170,18 @@
 
     <div class="actions">
       <button id="btn-mas" type="button">Mostrar más</button>
-      <button id="btn-global" type="button">Radar externo (iNaturalist)</button>
+      <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
+      <button id="btn-investigar" type="button">Ordenar investigación</button>
       <button id="btn-reset" type="button">Restablecer</button>
     </div>
+
+    <section class="cola-box" id="cola-box" aria-live="polite">
+      <div class="cola-head">
+        <span class="result-sub">Borrador investigado (listo para datos/*.json)</span>
+        <button id="btn-copiar-json" type="button">Copiar JSON</button>
+      </div>
+      <pre id="cola-json"></pre>
+    </section>
   </div>
 
   <dialog id="modal">
@@ -263,8 +292,12 @@
     const fuenteEl = document.getElementById("fuente");
     const resEl = document.getElementById("resultados");
     const btnMas = document.getElementById("btn-mas");
-    const btnGlobal = document.getElementById("btn-global");
+    const btnCargarEsclavos = document.getElementById("btn-cargar-esclavos");
+    const btnInvestigar = document.getElementById("btn-investigar");
     const btnReset = document.getElementById("btn-reset");
+    const colaBox = document.getElementById("cola-box");
+    const colaJsonEl = document.getElementById("cola-json");
+    const btnCopiarJson = document.getElementById("btn-copiar-json");
 
     const modal = document.getElementById("modal");
     const mTitulo = document.getElementById("m-titulo");
@@ -283,11 +316,10 @@
     let matches = [];
     let chipActivo = "Todo";
     let cursor = 0;
-    let paginaApi = 1;
     let actual = null;
     let modoMeme = false;
-    let debounceTimer = null;
     let fotoUrlActiva = null;
+    let borradorInvestigado = [];
 
     function limpiarTexto(txt = "") {
       return String(txt)
@@ -334,31 +366,85 @@
     }
 
     async function cargarEsclavosSeccion() {
-      indexar(BASE, "Base local (verificada)");
       if (location.protocol === "file:") {
-        fuenteEl.textContent = "Modo archivo local: usando base (sube a GitHub Pages para JSON)";
-        ejecutarBusqueda();
+        fuenteEl.textContent = "En archivo local no se cargan JSON; súbelo a GitHub Pages.";
         return;
       }
+      btnCargarEsclavos.disabled = true;
+      btnCargarEsclavos.textContent = "Cargando JSON...";
+      try {
+        const pedidos = ESCLAVOS.map(async (esc) => {
+          const res = await fetch(esc.archivo, { cache: "no-store" });
+          if (!res.ok) throw new Error(esc.tipo);
+          const data = await res.json();
+          if (!Array.isArray(data)) return { esc, data: [] };
+          return {
+            esc,
+            data: data.map((item) => ({ ...item, tipo: normalizarTipo(item.tipo, esc.tipo) }))
+          };
+        });
 
-      const pedidos = ESCLAVOS.map(async (esc) => {
-        const res = await fetch(esc.archivo, { cache: "no-store" });
-        if (!res.ok) throw new Error(esc.tipo);
-        const data = await res.json();
-        if (!Array.isArray(data)) return { esc, data: [] };
-        return {
-          esc,
-          data: data.map((item) => ({ ...item, tipo: normalizarTipo(item.tipo, esc.tipo) }))
-        };
-      });
-
-      const resultados = await Promise.allSettled(pedidos);
-      const ok = resultados.filter((r) => r.status === "fulfilled").length;
-      for (const r of resultados) {
-        if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
+        const resultados = await Promise.allSettled(pedidos);
+        const ok = resultados.filter((r) => r.status === "fulfilled").length;
+        for (const r of resultados) {
+          if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
+        }
+        fuenteEl.textContent = `Orden cumplida · Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
+        ejecutarBusqueda();
+      } finally {
+        btnCargarEsclavos.disabled = false;
+        btnCargarEsclavos.textContent = "Cargar secciones (JSON)";
       }
-      fuenteEl.textContent = `Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
-      ejecutarBusqueda();
+    }
+
+    async function ordenarInvestigacion(especieTexto) {
+      const consulta = limpiarTexto(especieTexto);
+      if (!consulta) {
+        fuenteEl.textContent = "Escribe una especie de Insecta antes de ordenar.";
+        qInput.focus();
+        return;
+      }
+      if (/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(consulta)) {
+        fuenteEl.textContent = "Orden rechazada: solo Insecta.";
+        return;
+      }
+      btnInvestigar.disabled = true;
+      btnInvestigar.textContent = "Investigando...";
+      try {
+        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=3&q=${encodeURIComponent(especieTexto.trim())}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP");
+        const data = await res.json();
+        const candidatos = (data.results || [])
+          .map((t) => ({
+            tipo: normalizarTipo(t.iconic_taxon_name, "Insecta"),
+            subgrupo: t.iconic_taxon_name || "Insecta",
+            nombre: t.name,
+            comun: t.preferred_common_name || "",
+            fuente: "Borrador iNaturalist (por verificar)",
+            habitat: "Verificar distribución local en campo.",
+            dieta: "Completar según familia.",
+            actividad: "Completar según observación.",
+            conducta: "Completar tras revisar.",
+            nota: "Ficha investigada por orden manual.",
+            meme: "Borrador recién salido del radar."
+          }))
+          .filter(esInsectoValido);
+
+        borradorInvestigado = candidatos;
+        colaJsonEl.textContent = JSON.stringify(candidatos, null, 2);
+        colaBox.classList.toggle("visible", candidatos.length > 0);
+        indexar(candidatos, "Borrador iNaturalist (por verificar)");
+        ejecutarBusqueda();
+        fuenteEl.textContent = candidatos.length
+          ? `Orden cumplida: ${candidatos.length} borrador(es) listos.`
+          : `Sin coincidencias de Insecta para "${especieTexto.trim()}".`;
+      } catch (_) {
+        fuenteEl.textContent = "Sin conexión al radar externo.";
+      } finally {
+        btnInvestigar.disabled = false;
+        btnInvestigar.textContent = "Ordenar investigación";
+      }
     }
 
     function interpretarConsulta(textoCrudo) {
@@ -479,39 +565,6 @@
       renderLote();
     }
 
-    async function buscarGlobal() {
-      const q = encodeURIComponent(qInput.value.trim());
-      btnGlobal.disabled = true;
-      btnGlobal.textContent = "Consultando...";
-      try {
-        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=15&page=${paginaApi}${q ? `&q=${q}` : ""}`;
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("HTTP");
-        const json = await r.json();
-        const items = (json.results || []).map((t) => ({
-          tipo: "Insecta (global)",
-          subgrupo: t.iconic_taxon_name || "Insecta",
-          nombre: t.name,
-          comun: t.preferred_common_name || "",
-          fuente: "Radar externo por verificar (iNaturalist)",
-          habitat: "Registro global iNaturalist (verificar distribución local).",
-          dieta: "Variable según familia.",
-          actividad: "Según especie.",
-          conducta: "Ficha traída por consulta.",
-          nota: t.preferred_common_name ? `Nombre común reportado: ${t.preferred_common_name}.` : "Especie de Insecta por verificar.",
-          meme: "Llegó directo desde el radar externo."
-        }));
-        indexar(items, "Radar externo por verificar (iNaturalist)");
-        paginaApi += 1;
-        ejecutarBusqueda();
-      } catch (_) {
-        fuenteEl.textContent = "Sin conexión al radar externo; mostrando secciones locales.";
-      } finally {
-        btnGlobal.disabled = false;
-        btnGlobal.textContent = "Radar externo (iNaturalist)";
-      }
-    }
-
     function renderChips() {
       chipsEl.querySelectorAll("button[data-chip]").forEach((b) => b.remove());
       for (const c of CHIPS) {
@@ -550,15 +603,21 @@
         return;
       }
       if (btn === btnMas) renderLote();
-      else if (btn === btnGlobal) buscarGlobal();
+      else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
+      else if (btn === btnInvestigar) ordenarInvestigacion(qInput.value);
+      else if (btn === btnCopiarJson && borradorInvestigado.length) {
+        navigator.clipboard?.writeText(JSON.stringify(borradorInvestigado, null, 2));
+        btnCopiarJson.textContent = "Copiado";
+        setTimeout(() => { btnCopiarJson.textContent = "Copiar JSON"; }, 1500);
+      }
       else if (btn === camLimpiar) limpiarCamara();
       else if (btn === mModo) { modoMeme = !modoMeme; pintarModal(); }
       else if (btn === mCerrar) cerrarModal();
       else if (btn === btnReset) {
         qInput.value = "";
         chipActivo = "Todo";
-        paginaApi = 1;
         limpiarCamara();
+        colaBox.classList.remove("visible");
         renderChips();
         ejecutarBusqueda();
       }
@@ -578,13 +637,10 @@
       e.preventDefault();
       ejecutarBusqueda();
     });
-    qInput.addEventListener("input", () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(ejecutarBusqueda, 120);
-    });
 
+    indexar(BASE, "Base local (verificada)");
     renderChips();
-    cargarEsclavosSeccion();
+    ejecutarBusqueda();
   </script>
 </body>
 </html>
