@@ -362,45 +362,182 @@ class BotOrtografia:
 
 
 def renderizar_pagina_html(directas: Dict[str, str], offline: bool = False) -> str:
-    reglas_items = "".join(
-        f"<li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
+    reglas_items = "\n".join(
+        f"        <li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
         for k, v in sorted(directas.items())
     )
-    reglas_json = json.dumps(directas, ensure_ascii=False)
-    js_block = (
-        f"let REGLAS={reglas_json};"
-        "fetch('./rules.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.directas)REGLAS={...REGLAS,...d.directas};}).catch(()=>{});"
-        "document.getElementById('stats').textContent='Modo estático';"
-        "document.getElementById('btnAdd').disabled=true;"
-        "document.getElementById('btnCorregir').onclick=()=>{const t=document.getElementById('entrada').value;const ch=[];"
-        "const s=t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,w=>{const l=w.toLowerCase();if(REGLAS[l]){let r=REGLAS[l];"
-        "if(w===w.toUpperCase())r=r.toUpperCase();else if(w[0]===w[0].toUpperCase())r=r[0].toUpperCase()+r.slice(1);"
-        "if(r!==w)ch.push(w+'->'+r);return r;}return w;}).replace(/\\s+([,.;:!?])/g,'$1');"
-        "document.getElementById('salida').textContent=s||'—';"
-        "document.getElementById('cambios').textContent=ch.length?'Cambios: '+ch.join(', '):'Sin cambios.';};"
-        if offline
-        else "async function stats(){const r=await fetch('/api/stats');document.getElementById('stats').textContent=JSON.stringify(await r.json(),null,2);}"
-        "document.getElementById('btnCorregir').onclick=async()=>{const t=document.getElementById('entrada').value;"
-        "const r=await fetch('/api/corregir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t})});"
-        "const d=await r.json();document.getElementById('salida').textContent=d.corregido||'—';"
-        "document.getElementById('cambios').textContent=d.cambios.length?'Cambios: '+d.cambios.map(c=>c.original+'->'+c.corregida).join(', '):'Sin cambios.';stats();};"
-        "document.getElementById('btnAdd').onclick=async()=>{const mal=document.getElementById('reglaMal').value.trim(),bien=document.getElementById('reglaBien').value.trim();"
-        "if(!mal||!bien)return;await fetch('/api/reglas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mal,bien})});location.reload();};stats();"
-    )
-    return (
-        f"<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"<title>Suite Corrector</title><style>body.app-body{{font-family:system-ui,sans-serif;font-size:19px;max-width:1180px;margin:2rem auto;padding:0 1.2rem;background:#101214;color:#eef2f6}}"
-        f"textarea,input{{padding:1rem;border-radius:10px;border:1px solid #2b313a;background:#181c22;color:#fff;font-size:1.15rem}}"
-        f"textarea{{width:100%;min-height:220px;box-sizing:border-box}}button{{padding:.95rem 1.4rem;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}}"
-        f".row{{display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap}}.box{{margin-top:1.25rem;padding:1.4rem;border-radius:12px;background:#181c22}}ul{{columns:2}}code{{color:#80cbc4}}</style></head>"
-        f"<body class='app-body'><main class='app-main'><h1>Suite Corrector Ortográfico</h1>"
-        f"<textarea id='entrada' placeholder='Escribe aquí...'></textarea><div class='row'><button id='btnCorregir' type='button'>Corregir</button>"
-        f"<input id='reglaMal' placeholder='mal'><input id='reglaBien' placeholder='bien'><button id='btnAdd' type='button'>Agregar</button></div>"
-        f"<section class='box'><h2>Resultado</h2><p id='salida'>—</p><small id='cambios'>Sin cambios.</small></section>"
-        f"<section class='box'><h2>Estadísticas</h2><pre id='stats'>Cargando...</pre></section>"
-        f"<section class='box'><h2>Diccionario ({len(directas)})</h2><ul>{reglas_items}</ul></section></main>"
-        f"<script>{js_block}</script></body></html>"
-    )
+    reglas_json = json.dumps(directas, ensure_ascii=False).replace("</", "<\\/")
+
+    if offline:
+        modo_js = f"""
+        let REGLAS_LOCALES = {reglas_json};
+        if (window.location.protocol !== "file:") {{
+          fetch("./rules.json")
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {{
+              if (data && data.directas && typeof data.directas === "object") {{
+                REGLAS_LOCALES = {{ ...REGLAS_LOCALES, ...data.directas }};
+              }}
+            }})
+            .catch(() => {{}});
+        }}
+        function corregirLocal(texto) {{
+          const cambios = [];
+          const corregido = texto
+            .replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, (tok) => {{
+              const low = tok.toLowerCase();
+              if (Object.prototype.hasOwnProperty.call(REGLAS_LOCALES, low)) {{
+                let rep = REGLAS_LOCALES[low];
+                if (tok === tok.toUpperCase()) rep = rep.toUpperCase();
+                else if (tok[0] === tok[0].toUpperCase()) rep = rep[0].toUpperCase() + rep.slice(1);
+                if (rep !== tok) cambios.push({{ original: tok, corregida: rep, motivo: "local" }});
+                return rep;
+              }}
+              return tok;
+            }})
+            .replace(/\\s+([,.;:!?])/g, "$1");
+          return {{ corregido, cambios }};
+        }}
+        document.getElementById("stats").textContent = "Modo estático (sin backend)";
+        document.getElementById("btnAdd").disabled = true;
+        document.getElementById("btnCorregir").addEventListener("click", () => {{
+          const texto = document.getElementById("entrada").value;
+          const d = corregirLocal(texto);
+          document.getElementById("salida").textContent = d.corregido || "—";
+          document.getElementById("cambios").textContent = d.cambios.length
+            ? "Cambios: " + d.cambios.map((c) => c.original + " -> " + c.corregida).join(", ")
+            : "Sin cambios.";
+        }});
+        """
+    else:
+        modo_js = """
+        async function cargarStats() {
+          try {
+            const r = await fetch("/api/stats");
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const d = await r.json();
+            document.getElementById("stats").textContent = JSON.stringify(d, null, 2);
+          } catch (err) {
+            document.getElementById("stats").textContent = "Error cargando stats: " + err.message;
+          }
+        }
+        document.getElementById("btnCorregir").addEventListener("click", async () => {
+          const texto = document.getElementById("entrada").value;
+          const r = await fetch("/api/corregir", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texto })
+          });
+          const d = await r.json();
+          document.getElementById("salida").textContent = d.corregido || "—";
+          document.getElementById("cambios").textContent = d.cambios && d.cambios.length
+            ? "Cambios: " + d.cambios.map((c) => c.original + " -> " + c.corregida + " [" + c.motivo + "]").join(", ")
+            : "Sin cambios.";
+          cargarStats();
+        });
+        document.getElementById("btnAdd").addEventListener("click", async () => {
+          const mal = document.getElementById("reglaMal").value.trim();
+          const bien = document.getElementById("reglaBien").value.trim();
+          if (!mal || !bien) return;
+          await fetch("/api/reglas", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mal, bien })
+          });
+          window.location.reload();
+        });
+        cargarStats();
+        """
+
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suite Corrector Ortográfico</title>
+  <style>
+    body.app-body {{
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 19px;
+      line-height: 1.6;
+      max-width: 1180px;
+      margin: 2.5rem auto;
+      padding: 0 1.5rem;
+      background: #101214;
+      color: #eef2f6;
+    }}
+    h1 {{ font-size: 2.4rem; margin-bottom: 1rem; }}
+    h2 {{ font-size: 1.45rem; margin-top: 0; }}
+    textarea, input {{
+      padding: 1rem 1.15rem;
+      border-radius: 12px;
+      border: 1px solid #2b313a;
+      background: #181c22;
+      color: #fff;
+      font-size: 1.2rem;
+    }}
+    textarea {{ width: 100%; min-height: 240px; box-sizing: border-box; }}
+    input {{ flex: 1 1 240px; }}
+    button {{
+      padding: 1rem 1.6rem;
+      border: 0;
+      border-radius: 12px;
+      background: #2e7d32;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    button:disabled {{ opacity: 0.45; cursor: not-allowed; }}
+    .row {{ display: flex; gap: 0.85rem; margin-top: 1rem; flex-wrap: wrap; }}
+    .box {{
+      margin-top: 1.5rem;
+      padding: 1.6rem;
+      border-radius: 14px;
+      background: #181c22;
+      border: 1px solid #282e37;
+    }}
+    #salida {{ font-size: 1.4rem; }}
+    pre {{ font-size: 1.05rem; overflow-x: auto; }}
+    ul {{ columns: 2; column-gap: 2rem; padding-left: 1.4rem; font-size: 1.1rem; }}
+    li {{ margin-bottom: 0.45rem; }}
+    code {{ color: #80cbc4; font-size: 1.05rem; }}
+    @media (max-width: 720px) {{
+      body.app-body {{ font-size: 17px; padding: 0 1rem; }}
+      ul {{ columns: 1; }}
+    }}
+  </style>
+</head>
+<body class="app-body">
+  <main class="app-main">
+    <h1>Suite Corrector Ortográfico</h1>
+    <textarea id="entrada" placeholder="Escribe aquí... ej: ola xq no me sale el codigo mas facil"></textarea>
+    <div class="row">
+      <button id="btnCorregir" type="button">Corregir</button>
+      <input id="reglaMal" placeholder="error (ej: xq)" />
+      <input id="reglaBien" placeholder="corrección (ej: por qué)" />
+      <button id="btnAdd" type="button">Agregar regla</button>
+    </div>
+    <section class="box">
+      <h2>Resultado</h2>
+      <p id="salida">—</p>
+      <small id="cambios">Sin cambios aún.</small>
+    </section>
+    <section class="box">
+      <h2>Estadísticas</h2>
+      <pre id="stats">Cargando...</pre>
+    </section>
+    <section class="box">
+      <h2>Diccionario ({len(directas)} reglas)</h2>
+      <ul id="reglas">
+{reglas_items}
+      </ul>
+    </section>
+  </main>
+  <script>{modo_js}</script>
+</body>
+</html>
+"""
 
 
 def exportar_sitio_estatico(bot: BotOrtografia, carpeta: str = "web_export") -> None:
@@ -632,75 +769,3 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-def renderizar_pagina_html(directas: Dict[str, str], offline: bool = False) -> str:
-    reglas_items = "\n".join(
-        f"          <li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
-        for k, v in sorted(directas.items())
-    )
-    reglas_json = json.dumps(directas, ensure_ascii=False)
-    js_block = (
-        f"let REGLAS={reglas_json};"
-        "fetch('./rules.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.directas)REGLAS={...REGLAS,...d.directas};}).catch(()=>{});"
-        "document.getElementById('stats').textContent='Modo estático';"
-        "document.getElementById('btnAdd').disabled=true;"
-        "document.getElementById('btnCorregir').onclick=()=>{const t=document.getElementById('entrada').value;const ch=[];"
-        "const s=t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,w=>{const l=w.toLowerCase();if(REGLAS[l]){let r=REGLAS[l];"
-        "if(w===w.toUpperCase())r=r.toUpperCase();else if(w[0]===w[0].toUpperCase())r=r[0].toUpperCase()+r.slice(1);"
-        "if(r!==w)ch.push(w+'->'+r);return r;}return w;}).replace(/\\s+([,.;:!?])/g,'$1');"
-        "document.getElementById('salida').textContent=s||'—';"
-        "document.getElementById('cambios').textContent=ch.length?'Cambios: '+ch.join(', '):'Sin cambios.';};"
-        if offline
-        else "async function stats(){const r=await fetch('/api/stats');document.getElementById('stats').textContent=JSON.stringify(await r.json(),null,2);}"
-        "document.getElementById('btnCorregir').onclick=async()=>{const t=document.getElementById('entrada').value;"
-        "const r=await fetch('/api/corregir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t})});"
-        "const d=await r.json();document.getElementById('salida').textContent=d.corregido||'—';"
-        "document.getElementById('cambios').textContent=d.cambios.length?'Cambios: '+d.cambios.map(c=>c.original+'->'+c.corregida).join(', '):'Sin cambios.';stats();};"
-        "document.getElementById('btnAdd').onclick=async()=>{const mal=document.getElementById('reglaMal').value.trim(),bien=document.getElementById('reglaBien').value.trim();"
-        "if(!mal||!bien)return;await fetch('/api/reglas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mal,bien})});location.reload();};stats();"
-    )
-    return f"""<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Suite Corrector</title>
-  <style>
-    body.app-body{{font-family:system-ui,sans-serif;font-size:19px;max-width:1180px;margin:2rem auto;padding:0 1.2rem;background:#101214;color:#eef2f6}}
-    textarea,input{{padding:1rem;border-radius:10px;border:1px solid #2b313a;background:#181c22;color:#fff;font-size:1.15rem}}
-    textarea{{width:100%;min-height:220px;box-sizing:border-box}}
-    button{{padding:.95rem 1.4rem;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}}
-    .row{{display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap}}
-    .box{{margin-top:1.25rem;padding:1.4rem;border-radius:12px;background:#181c22}}
-    ul{{columns:2}}
-    code{{color:#80cbc4}}
-  </style>
-</head>
-<body class="app-body">
-  <main class="app-main">
-    <h1>Suite Corrector Ortográfico</h1>
-    <textarea id="entrada" placeholder="Escribe aquí..."></textarea>
-    <div class="row">
-      <button id="btnCorregir" type="button">Corregir</button>
-      <input id="reglaMal" placeholder="mal">
-      <input id="reglaBien" placeholder="bien">
-      <button id="btnAdd" type="button">Agregar</button>
-    </div>
-    <section class="box">
-      <h2>Resultado</h2>
-      <p id="salida">—</p>
-      <small id="cambios">Sin cambios.</small>
-    </section>
-    <section class="box">
-      <h2>Estadísticas</h2>
-      <pre id="stats">Cargando...</pre>
-    </section>
-    <section class="box">
-      <h2>Diccionario ({len(directas)})</h2>
-      <ul>
-{reglas_items}
-      </ul>
-    </section>
-  </main>
-  <script>{js_block}</script>
-</body>
-</html>"""
