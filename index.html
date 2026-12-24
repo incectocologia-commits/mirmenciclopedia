@@ -1,646 +1,738 @@
-<!DOCTYPE html>
+#!/usr/bin/env python3
+"""Suite completa de ortografía básica en español:
+- Motor con persistencia JSON, Damerau-Levenshtein, teclado QWERTY, contexto y .srt/.txt
+- Servidor web + API REST + exportador de página estática (HTML/CSS/JS)
+- Bots de Telegram (polling), Discord (webhook + gateway/HTTP opcional) y consola REPL
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import html
+import json
+import os
+import re
+import sys
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Dict, Iterable, List, Optional, Set, Tuple
+
+
+DEFAULT_DB_PATH = "bot_ortografia_db.json"
+
+TECLADO_VECINOS: Dict[str, str] = {
+    "q": "wa", "w": "qeas", "e": "wrsd", "r": "etdf", "t": "ryfg",
+    "y": "tuhg", "u": "yijh", "i": "uokj", "o": "iplk", "p": "oñl",
+    "a": "qwsz", "s": "awedxz", "d": "serfcx", "f": "drtgvc", "g": "ftyhbv",
+    "h": "gyujnb", "j": "huikmn", "k": "jiolm", "l": "kopñ", "ñ": "lp",
+    "z": "asx", "x": "zsdc", "c": "xdfv", "v": "cfgb", "b": "vghn",
+    "n": "bhjm", "m": "njk",
+}
+
+DICCIONARIO_INICIAL: Dict[str, str] = {
+    "k": "que", "q": "que", "xq": "por qué", "pq": "porque", "xfa": "por favor",
+    "tb": "también", "tmb": "también", "tbn": "también", "dnd": "dónde",
+    "cm": "cómo", "qn": "quién", "ntp": "no te preocupes", "msj": "mensaje",
+    "vdd": "verdad", "hl": "hola", "ola": "hola", "wenas": "buenas",
+    "tambien": "también", "mas": "más", "si": "sí", "ademas": "además",
+    "despues": "después", "aqui": "aquí", "alla": "allá", "ahi": "ahí",
+    "asi": "así", "facil": "fácil", "dificil": "difícil", "util": "útil",
+    "inutil": "inútil", "arbol": "árbol", "lapiz": "lápiz", "caracter": "carácter",
+    "examen": "examen", "imagenes": "imágenes", "jovenes": "jóvenes",
+    "ortografia": "ortografía", "gramatica": "gramática", "basica": "básica",
+    "codigo": "código", "video": "video", "audio": "audio", "musica": "música",
+    "pagina": "página", "numero": "número", "titulo": "título", "indice": "índice",
+    "logica": "lógica", "practica": "práctica", "teoria": "teoría", "biologia": "biología",
+    "entomologia": "entomología", "especie": "especie", "habitat": "hábitat",
+    "haber": "a ver", "aver": "a ver", "valla": "vaya", "halla": "haya",
+    "echo": "hecho", "tubo": "tuvo", "iva": "iba", "hiva": "iba",
+    "aser": "hacer", "haser": "hacer", "savia": "sabía",
+    "camponotus": "Camponotus", "coptopteryx": "Coptopteryx",
+    "pheidole": "Pheidole", "solenopsis": "Solenopsis", "linepithema": "Linepithema",
+    "pogona": "Pogona", "bothriurus": "Bothriurus",
+}
+
+VOCABULARIO_INICIAL: List[str] = [
+    "hola", "que", "cómo", "estás", "estoy", "bien", "mal", "gracias", "por", "favor",
+    "pero", "porque", "porqué", "cuando", "dónde", "quién", "cuál", "cuánto",
+    "video", "videos", "audio", "audios", "bot", "bots", "código", "códigos",
+    "ortografía", "gramática", "básica", "corrección", "correcciones", "revisión",
+    "hormiga", "hormigas", "reina", "obrera", "soldado", "mantis", "nativa", "nativas",
+    "fauna", "flora", "insecto", "insectos", "artrópodo", "artrópodos", "especie", "especies",
+    "canal", "editar", "edición", "cortar", "recorte", "guardar", "archivo", "archivos",
+    "subtítulo", "subtítulos", "guion", "guiones", "escena", "escenas", "transición",
+    "pregunta", "preguntas", "respuesta", "respuestas", "ejemplo", "ejemplos",
+    "prueba", "pruebas", "mensaje", "mensajes", "texto", "textos", "palabra", "palabras",
+    "mayúscula", "mayúsculas", "minúscula", "minúsculas", "tilde", "tildes", "puntuación",
+    "pantalla", "carpeta", "formato", "exportar", "importar", "historial", "configuración",
+]
+
+SUFIJOS_REGLA: List[Tuple[str, str]] = [
+    ("cion", "ción"),
+    ("siones", "siones"),
+    ("sion", "sión"),
+    ("mente", "mente"),
+    ("logia", "logía"),
+    ("logias", "logías"),
+]
+
+TOKEN_RE = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|\d+|[^\w\s]+|\s+", re.UNICODE)
+PALABRA_RE = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+$", re.UNICODE)
+SRT_TIME_RE = re.compile(r"^\d{2}:\d{2}:\d{2},\d{3}\s*-->\s*\d{2}:\d{2}:\d{2},\d{3}")
+
+
+@dataclass
+class Cambio:
+    posicion: int
+    original: str
+    corregida: str
+    motivo: str
+
+
+@dataclass
+class RegistroHistorial:
+    timestamp: str
+    canal: str
+    original: str
+    corregida: str
+    cambios: List[Dict[str, object]] = field(default_factory=list)
+
+
+class BaseConocimiento:
+    def __init__(self, path: str = DEFAULT_DB_PATH) -> None:
+        self.path = path
+        self.lock = threading.Lock()
+        self.directas: Dict[str, str] = {k.lower(): v for k, v in DICCIONARIO_INICIAL.items()}
+        self.vocabulario: Set[str] = {w.lower() for w in VOCABULARIO_INICIAL}
+        self.historial: List[RegistroHistorial] = []
+        self.stats: Dict[str, int] = {
+            "textos_procesados": 0,
+            "palabras_corregidas": 0,
+            "reglas_agregadas": 0,
+            "peticiones_web": 0,
+            "mensajes_telegram": 0,
+            "mensajes_discord": 0,
+        }
+        self.cargar()
+
+    def cargar(self) -> None:
+        with self.lock:
+            if not os.path.exists(self.path):
+                self._guardar_locked()
+                return
+            try:
+                with open(self.path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data.get("directas"), dict):
+                    for k, v in data["directas"].items():
+                        self.directas[str(k).lower()] = str(v)
+                if isinstance(data.get("vocabulario"), list):
+                    self.vocabulario.update(str(w).lower() for w in data["vocabulario"])
+                if isinstance(data.get("stats"), dict):
+                    for k, v in data["stats"].items():
+                        if k in self.stats and isinstance(v, int):
+                            self.stats[k] = v
+                if isinstance(data.get("historial"), list):
+                    self.historial = [
+                        RegistroHistorial(
+                            timestamp=str(item.get("timestamp", "")),
+                            canal=str(item.get("canal", "cli")),
+                            original=str(item.get("original", "")),
+                            corregida=str(item.get("corregida", "")),
+                            cambios=list(item.get("cambios", [])),
+                        )
+                        for item in data["historial"][-300:]
+                    ]
+            except (OSError, json.JSONDecodeError):
+                pass
+
+    def _guardar_locked(self) -> None:
+        payload = {
+            "directas": self.directas,
+            "vocabulario": sorted(self.vocabulario),
+            "stats": self.stats,
+            "historial": [
+                {
+                    "timestamp": h.timestamp,
+                    "canal": h.canal,
+                    "original": h.original,
+                    "corregida": h.corregida,
+                    "cambios": h.cambios,
+                }
+                for h in self.historial[-300:]
+            ],
+        }
+        tmp = f"{self.path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, self.path)
+
+    def guardar(self) -> None:
+        with self.lock:
+            self._guardar_locked()
+
+
+def distancia_damerau_levenshtein(a: str, b: str) -> int:
+    len_a, len_b = len(a), len(b)
+    if a == b:
+        return 0
+    if len_a == 0:
+        return len_b
+    if len_b == 0:
+        return len_a
+
+    dp = [[0] * (len_b + 1) for _ in range(len_a + 1)]
+    for i in range(len_a + 1):
+        dp[i][0] = i
+    for j in range(len_b + 1):
+        dp[0][j] = j
+
+    for i in range(1, len_a + 1):
+        for j in range(1, len_b + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            dp[i][j] = min(
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + cost,
+            )
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                dp[i][j] = min(dp[i][j], dp[i - 2][j - 2] + cost)
+    return dp[len_a][len_b]
+
+
+def puntaje_similitud_teclado(a: str, b: str) -> float:
+    base = float(distancia_damerau_levenshtein(a, b))
+    if len(a) == len(b):
+        bonus = sum(0.25 for ca, cb in zip(a, b) if ca != cb and cb in TECLADO_VECINOS.get(ca, ""))
+        base = max(0.0, base - bonus)
+    return base
+
+
+def copiar_casing(original: str, reemplazo: str) -> str:
+    if not original:
+        return reemplazo
+    if original.isupper():
+        return reemplazo.upper()
+    if original[0].isupper():
+        return reemplazo[:1].upper() + reemplazo[1:]
+    return reemplazo
+
+
+class BotOrtografia:
+    def __init__(self, db: Optional[BaseConocimiento] = None) -> None:
+        self.db = db or BaseConocimiento()
+
+    def _corregir_token_palabra(
+        self,
+        palabra: str,
+        prev_lower: Optional[str],
+        next_lower: Optional[str],
+    ) -> Tuple[str, Optional[str]]:
+        lower = palabra.lower()
+
+        if lower == "haber" and prev_lower not in {
+            "de", "puede", "pueden", "debe", "deben", "va", "van", "iba", "iban"
+        }:
+            if next_lower not in {"tenido", "sido", "estado", "hecho", "ido", "venido", "podido", "debido"}:
+                return copiar_casing(palabra, "a ver"), "contexto(haber->a ver)"
+
+        if lower == "mas" and next_lower not in {"que", "de", "o", "bien", "tarde", "temprano", "rapido", "rápido"}:
+            return copiar_casing(palabra, "más"), "contexto(mas->más)"
+
+        with self.db.lock:
+            directa = self.db.directas.get(lower)
+            en_vocab = lower in self.db.vocabulario
+            candidatas_vocab = [
+                w for w in self.db.vocabulario
+                if len(lower) >= 4 and abs(len(w) - len(lower)) <= 2 and w[0] == lower[0]
+            ]
+
+        if directa is not None:
+            corr = copiar_casing(palabra, directa)
+            if corr != palabra:
+                return corr, "diccionario"
+
+        if en_vocab:
+            return palabra, None
+
+        for suf_sin, suf_con in SUFIJOS_REGLA:
+            if len(lower) >= 6 and lower.endswith(suf_sin) and not lower.endswith(suf_con):
+                cand = lower[: -len(suf_sin)] + suf_con
+                if cand != lower:
+                    return copiar_casing(palabra, cand), "sufijo"
+
+        mejor_w: Optional[str] = None
+        mejor_score = 999.0
+        for w in candidatas_vocab:
+            dist = distancia_damerau_levenshtein(lower, w)
+            if dist <= 1 or (dist == 2 and len(lower) >= 6):
+                score = puntaje_similitud_teclado(lower, w)
+                if score < mejor_score:
+                    mejor_score = score
+                    mejor_w = w
+        if mejor_w and mejor_score <= 1.35:
+            return copiar_casing(palabra, mejor_w), f"similitud({mejor_w})"
+
+        return palabra, None
+
+    def corregir_texto(self, texto: str, canal: str = "cli", registrar: bool = True) -> Tuple[str, List[Cambio]]:
+        tokens = TOKEN_RE.findall(texto)
+        palabras_idx = [i for i, t in enumerate(tokens) if PALABRA_RE.match(t)]
+
+        salida: List[str] = list(tokens)
+        cambios: List[Cambio] = []
+
+        for pos_num, idx in enumerate(palabras_idx):
+            tok = tokens[idx]
+            prev_lower = tokens[palabras_idx[pos_num - 1]].lower() if pos_num > 0 else None
+            next_lower = tokens[palabras_idx[pos_num + 1]].lower() if pos_num + 1 < len(palabras_idx) else None
+
+            corr, motivo = self._corregir_token_palabra(tok, prev_lower, next_lower)
+            if motivo and corr != tok:
+                salida[idx] = corr
+                cambios.append(Cambio(posicion=idx, original=tok, corregida=corr, motivo=motivo))
+
+        resultado = "".join(salida)
+        resultado = re.sub(r"\s+([,.;:!?])", r"\1", resultado)
+        resultado = re.sub(r"([¿¡])\s+", r"\1", resultado)
+        resultado = re.sub(r"[ \t]{2,}", " ", resultado)
+
+        chars = list(resultado)
+        nueva_frase = True
+        for i, ch in enumerate(chars):
+            if nueva_frase and ch.isalpha():
+                chars[i] = ch.upper()
+                nueva_frase = False
+            elif ch in ".!?":
+                nueva_frase = True
+            elif not ch.isspace() and ch not in "¿¡\"'([{":
+                nueva_frase = False
+        resultado = "".join(chars)
+
+        if registrar:
+            with self.db.lock:
+                self.db.stats["textos_procesados"] += 1
+                self.db.stats["palabras_corregidas"] += len(cambios)
+                if canal == "web":
+                    self.db.stats["peticiones_web"] += 1
+                elif canal == "telegram":
+                    self.db.stats["mensajes_telegram"] += 1
+                elif canal == "discord":
+                    self.db.stats["mensajes_discord"] += 1
+
+                if cambios or resultado != texto:
+                    self.db.historial.append(
+                        RegistroHistorial(
+                            timestamp=datetime.now().isoformat(timespec="seconds"),
+                            canal=canal,
+                            original=texto,
+                            corregida=resultado,
+                            cambios=[c.__dict__ for c in cambios],
+                        )
+                    )
+                self.db._guardar_locked()
+
+        return resultado, cambios
+
+    def generar_diff(self, original: str, corregido: str) -> str:
+        lineas = difflib.unified_diff(
+            original.splitlines(),
+            corregido.splitlines(),
+            fromfile="original",
+            tofile="corregido",
+            lineterm="",
+        )
+        return "\n".join(lineas)
+
+    def procesar_archivo_srt(self, ruta_entrada: str, ruta_salida: str) -> int:
+        with open(ruta_entrada, "r", encoding="utf-8") as f:
+            lineas = f.read().splitlines()
+
+        salida: List[str] = []
+        total_cambios = 0
+        for linea in lineas:
+            if not linea.strip() or linea.strip().isdigit() or SRT_TIME_RE.match(linea.strip()):
+                salida.append(linea)
+            else:
+                corr, cambios = self.corregir_texto(linea, canal="srt", registrar=False)
+                total_cambios += len(cambios)
+                salida.append(corr)
+
+        with open(ruta_salida, "w", encoding="utf-8") as f:
+            f.write("\n".join(salida) + "\n")
+        self.db.guardar()
+        return total_cambios
+
+    def deshacer_ultimo(self) -> Optional[RegistroHistorial]:
+        with self.db.lock:
+            if not self.db.historial:
+                return None
+            ultimo = self.db.historial.pop()
+            self.db._guardar_locked()
+            return ultimo
+
+
+def renderizar_pagina_html(directas: Dict[str, str]) -> str:
+    reglas_items = "".join(
+        f"<li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
+        for k, v in sorted(directas.items())
+    )
+    return f"""<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insecgle — Buscador de Insectopedia</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suite Corrector Ortográfico</title>
   <style>
-    :root {
-      --bg: #FAF7F2;
-      --surface: #EDEAE2;
-      --accent: #6B4A35;
-      --ink: #2E241E;
-      --line: rgba(107, 74, 53, 0.28);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: Georgia, "Times New Roman", serif;
-      line-height: 1.45;
-    }
-    .wrap { max-width: 840px; margin: 0 auto; padding: 26px 16px 48px; }
-    .hero { text-align: center; margin-bottom: 16px; }
-    .hero h1 { margin: 0 0 4px; font-size: 2.1rem; letter-spacing: -0.02em; }
-    .hero .sub { margin: 0 0 4px; font-style: italic; font-size: 0.95rem; opacity: 0.85; }
-    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.82rem; }
-    .search-box {
-      display: flex;
-      gap: 8px;
-      background: var(--surface);
-      border: 2px solid var(--accent);
-      border-radius: 999px;
-      padding: 6px 8px 6px 16px;
-    }
-    .search-box input {
-      flex: 1;
-      border: 0;
-      background: transparent;
-      color: var(--ink);
-      font: inherit;
-      font-size: 1rem;
-      outline: none;
-      min-width: 0;
-    }
-    button, .chip-btn {
-      font: inherit;
-      color: var(--ink);
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 999px;
-      padding: 7px 13px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.9rem;
-    }
-    button.primary, button.active { background: var(--accent); color: var(--bg); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
-    .cam-panel {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
-    .cam-panel.visible { display: flex; }
-    .cam-left { display: flex; align-items: center; gap: 10px; }
-    .cam-panel img { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--accent); }
-    .resumen-ai {
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
-      font-size: 0.92rem;
-    }
-    #meta { font-family: monospace; font-size: 0.8rem; color: var(--accent); margin-bottom: 10px; }
-    .result {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--accent);
-      border-radius: 4px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
-    .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
-    .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
-    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-    .cola-box {
-      display: none;
-      margin-top: 14px;
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 12px;
-    }
-    .cola-box.visible { display: block; }
-    .cola-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .cola-box pre {
-      margin: 0;
-      max-height: 220px;
-      overflow: auto;
-      font-size: 0.78rem;
-      background: var(--bg);
-      padding: 8px;
-      border-radius: 4px;
-      border: 1px solid var(--line);
-    }
-    dialog {
-      max-width: 520px;
-      width: calc(100% - 24px);
-      background: var(--bg);
-      color: var(--ink);
-      border: 2px solid var(--accent);
-      border-radius: 6px;
-      padding: 18px;
-    }
-    dialog::backdrop { background: rgba(46, 36, 30, 0.55); }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .modal-head h2 { margin: 0; font-style: italic; font-size: 1.2rem; }
-    .modal-grid { display: grid; gap: 8px; margin: 12px 0; font-size: 0.94rem; }
+    body {{ font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #101214; color: #eef2f6; }}
+    textarea, input {{ padding: 0.65rem; border-radius: 8px; border: 1px solid #2b313a; background: #181c22; color: #fff; font-size: 1rem; }}
+    textarea {{ width: 100%; min-height: 130px; }}
+    button {{ padding: 0.65rem 1.15rem; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; font-weight: 600; cursor: pointer; }}
+    .row {{ display: flex; gap: 0.5rem; margin-top: 0.65rem; flex-wrap: wrap; }}
+    .box {{ margin-top: 1rem; padding: 1rem; border-radius: 10px; background: #181c22; border: 1px solid #282e37; }}
+    ul {{ columns: 3; padding-left: 1.2rem; }}
+    code {{ color: #80cbc4; }}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="hero">
-      <h1>Insecgle</h1>
-      <div class="sub">No te busca la vida, te busca el bicho (solo Insecta)</div>
-      <p id="fuente">Mando manual activo: solo base local cargada</p>
-    </header>
-
-    <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o especie a investigar..." autocomplete="off">
-      <button class="primary" type="submit">Buscar</button>
-    </form>
-
-    <div class="chips" id="chips">
-      <label class="chip-btn">
-        Cámara
-        <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
-      </label>
-    </div>
-
-    <section class="cam-panel" id="cam-panel" aria-live="polite">
-      <div class="cam-left">
-        <img id="cam-preview" alt="Captura de campo">
-        <div>
-          <div class="result-sub" id="cam-nombre">Foto cargada</div>
-          <div style="font-size:0.88rem;">Referencia visual local: elige una sección arriba o busca el género.</div>
-        </div>
-      </div>
-      <button id="cam-limpiar" type="button">Quitar</button>
-    </section>
-
-    <section class="resumen-ai" id="resumen-ai" aria-live="polite"></section>
-    <div id="meta"></div>
-    <main id="resultados" aria-live="polite"></main>
-
-    <div class="actions">
-      <button id="btn-mas" type="button">Mostrar más</button>
-      <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
-      <button id="btn-investigar" type="button">Ordenar investigación</button>
-      <button id="btn-reset" type="button">Restablecer</button>
-    </div>
-
-    <section class="cola-box" id="cola-box" aria-live="polite">
-      <div class="cola-head">
-        <span class="result-sub">Borrador investigado (listo para datos/*.json)</span>
-        <button id="btn-copiar-json" type="button">Copiar JSON</button>
-      </div>
-      <pre id="cola-json"></pre>
-    </section>
+  <h1>Suite Corrector Ortográfico</h1>
+  <textarea id="entrada" placeholder="Escribe aquí... ej: ola xq no me sale el codigo mas facil"></textarea>
+  <div class="row">
+    <button id="btnCorregir" type="button">Corregir</button>
+    <input id="reglaMal" placeholder="error (ej: xq)" />
+    <input id="reglaBien" placeholder="corrección (ej: por qué)" />
+    <button id="btnAdd" type="button">Agregar regla</button>
   </div>
-
-  <dialog id="modal">
-    <div class="modal-head">
-      <h2 id="m-titulo"></h2>
-      <button id="m-cerrar" type="button">Cerrar</button>
-    </div>
-    <div class="result-sub" id="m-tipo"></div>
-    <div class="modal-grid">
-      <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
-      <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
-      <div><strong>Dónde vive:</strong> <span id="m-habitat"></span></div>
-      <div><strong>Dieta:</strong> <span id="m-dieta"></span></div>
-      <div><strong>Actividad:</strong> <span id="m-actividad"></span></div>
-      <div><strong>Conducta:</strong> <span id="m-conducta"></span></div>
-      <div id="m-nota"></div>
-    </div>
-    <button id="m-modo" type="button">Modo: Serio</button>
-  </dialog>
-
+  <div class="box">
+    <h3>Resultado</h3>
+    <p id="salida">—</p>
+    <small id="cambios">Sin cambios aún.</small>
+  </div>
+  <div class="box">
+    <h3>Estadísticas</h3>
+    <pre id="stats">Cargando...</pre>
+  </div>
+  <div class="box">
+    <h3>Diccionario ({len(directas)} reglas)</h3>
+    <ul id="reglas">{reglas_items}</ul>
+  </div>
   <script>
-    const ESCLAVOS = [
-      { tipo: "Hormigas", archivo: "./datos/hormigas.json" },
-      { tipo: "Mantis", archivo: "./datos/mantis.json" },
-      { tipo: "Escarabajos", archivo: "./datos/escarabajos.json" },
-      { tipo: "Mariposas y polillas", archivo: "./datos/lepidopteros.json" },
-      { tipo: "Chinches y pulgones", archivo: "./datos/hemipteros.json" },
-      { tipo: "Moscas y zancudos", archivo: "./datos/dipteros.json" },
-      { tipo: "Saltamontes y grillos", archivo: "./datos/ortopteros.json" },
-      { tipo: "Avispas y abejas", archivo: "./datos/himenopteros.json" },
-      { tipo: "Libélulas", archivo: "./datos/odonatos.json" }
-    ];
-
-    const CHIPS = [
-      "Todo",
-      "Hormigas",
-      "Mantis",
-      "Escarabajos",
-      "Mariposas y polillas",
-      "Chinches y pulgones",
-      "Moscas y zancudos",
-      "Saltamontes y grillos",
-      "Avispas y abejas",
-      "Libélulas",
-      "Generala"
-    ];
-
-    const BATCH = 6;
-
-    const INTENCIONES = [
-      { clave: /generala|reina|colonia/i, filtro: (x) => x._blob.includes("generala"), etiqueta: "colonias con Generala" },
-      { clave: /nocturn|noche/i, filtro: (x) => x._blob.includes("nocturn"), etiqueta: "actividad nocturna" },
-      { clave: /cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("matorral") || x._blob.includes("nativ"), etiqueta: "hábitat nativo de campo" }
-    ];
-
-    const BASE = [
-      {
-        tipo: "Hormigas",
-        subgrupo: "Formicinae",
-        nombre: "Camponotus chilensis",
-        comun: "Hormiga carpintera negra",
-        fuente: "Base local (verificada)",
-        habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
-        dieta: "Mielada, néctar y presas pequeñas.",
-        actividad: "Diurna y crepuscular; colonia iniciada por una Generala.",
-        conducta: "Defensa con mordida y ácido fórmico.",
-        nota: "Hormiga carpintera nativa de gran tamaño.",
-        meme: "La Generala del cerro."
-      },
-      {
-        tipo: "Hormigas",
-        subgrupo: "Myrmicinae",
-        nombre: "Solenopsis gayi",
-        comun: "Hormiga de fuego chilena",
-        fuente: "Base local (verificada)",
-        habitat: "Suelos pedregosos y matorral seco.",
-        dieta: "Omnívora.",
-        actividad: "Diurna en días templados.",
-        conducta: "Reclutamiento rápido y aguijón.",
-        nota: "Nativa defensiva.",
-        meme: "Cero paciencia si le mueves la piedra."
-      },
-      {
-        tipo: "Mantis",
-        subgrupo: "Mantodea · Mantidae",
-        nombre: "Coptopteryx gayi",
-        comun: "Mantis chilena",
-        fuente: "Base local (verificada)",
-        habitat: "Arbustos, matorrales, zarzas y huertos.",
-        dieta: "Insectívora por emboscada.",
-        actividad: "Diurna y crepuscular.",
-        conducta: "Camuflaje y captura con patas raptoras.",
-        nota: "Mantis nativa clásica de zona central y sur.",
-        meme: "Francotiradora del matorral."
-      }
-    ];
-
-    const form = document.getElementById("form-buscar");
-    const qInput = document.getElementById("q");
-    const chipsEl = document.getElementById("chips");
-    const camInput = document.getElementById("cam-input");
-    const camPanel = document.getElementById("cam-panel");
-    const camPreview = document.getElementById("cam-preview");
-    const camNombre = document.getElementById("cam-nombre");
-    const camLimpiar = document.getElementById("cam-limpiar");
-    const resumenEl = document.getElementById("resumen-ai");
-    const metaEl = document.getElementById("meta");
-    const fuenteEl = document.getElementById("fuente");
-    const resEl = document.getElementById("resultados");
-    const btnMas = document.getElementById("btn-mas");
-    const btnCargarEsclavos = document.getElementById("btn-cargar-esclavos");
-    const btnInvestigar = document.getElementById("btn-investigar");
-    const btnReset = document.getElementById("btn-reset");
-    const colaBox = document.getElementById("cola-box");
-    const colaJsonEl = document.getElementById("cola-json");
-    const btnCopiarJson = document.getElementById("btn-copiar-json");
-
-    const modal = document.getElementById("modal");
-    const mTitulo = document.getElementById("m-titulo");
-    const mTipo = document.getElementById("m-tipo");
-    const mVulgar = document.getElementById("m-vulgar");
-    const mFuente = document.getElementById("m-fuente");
-    const mHabitat = document.getElementById("m-habitat");
-    const mDieta = document.getElementById("m-dieta");
-    const mActividad = document.getElementById("m-actividad");
-    const mConducta = document.getElementById("m-conducta");
-    const mNota = document.getElementById("m-nota");
-    const mModo = document.getElementById("m-modo");
-    const mCerrar = document.getElementById("m-cerrar");
-
-    let indice = [];
-    let matches = [];
-    let chipActivo = "Todo";
-    let cursor = 0;
-    let actual = null;
-    let modoMeme = false;
-    let fotoUrlActiva = null;
-    let borradorInvestigado = [];
-
-    function limpiarTexto(txt = "") {
-      return String(txt)
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
-    }
-
-    function normalizarTipo(raw = "", defecto = "Insecta") {
-      const t = limpiarTexto(raw);
-      if (t.includes("mantis") || t.includes("mantodea")) return "Mantis";
-      if (t.includes("hormig") || t.includes("formicid")) return "Hormigas";
-      if (t.includes("escarabaj") || t.includes("coleopter")) return "Escarabajos";
-      if (t.includes("maripos") || t.includes("polill") || t.includes("lepidopter")) return "Mariposas y polillas";
-      if (t.includes("chinch") || t.includes("pulgon") || t.includes("hemipter")) return "Chinches y pulgones";
-      if (t.includes("mosc") || t.includes("zancud") || t.includes("dipter")) return "Moscas y zancudos";
-      if (t.includes("saltamont") || t.includes("grill") || t.includes("ortopter")) return "Saltamontes y grillos";
-      if (t.includes("avisp") || t.includes("abej") || t.includes("himenopter")) return "Avispas y abejas";
-      if (t.includes("libelul") || t.includes("odonat")) return "Libélulas";
-      return raw || defecto;
-    }
-
-    function esInsectoValido(item) {
-      if (!item || !item.nombre) return false;
-      const n = limpiarTexto(item.nombre);
-      return !/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(n);
-    }
-
-    function indexar(lista, fuenteDefecto = "Esclavo local") {
-      const vistos = new Set(indice.map((x) => limpiarTexto(x.nombre)));
-      for (const item of lista) {
-        if (!esInsectoValido(item)) continue;
-        const key = limpiarTexto(item.nombre);
-        if (vistos.has(key)) continue;
-        vistos.add(key);
-        const tipo = normalizarTipo(item.tipo, "Insecta");
-        const comun = item.comun || item.vulgar || "";
-        const blob = limpiarTexto(
-          `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${item.habitat || ""} ${item.actividad || ""} ${item.nota || ""}`
-        );
-        indice.push({ ...item, tipo, comun, fuente: item.fuente || fuenteDefecto, _blob: blob });
-      }
-    }
-
-    async function cargarEsclavosSeccion() {
-      if (location.protocol === "file:") {
-        fuenteEl.textContent = "En archivo local no se cargan JSON; súbelo a GitHub Pages.";
-        return;
-      }
-      btnCargarEsclavos.disabled = true;
-      btnCargarEsclavos.textContent = "Cargando JSON...";
-      try {
-        const pedidos = ESCLAVOS.map(async (esc) => {
-          const res = await fetch(esc.archivo, { cache: "no-store" });
-          if (!res.ok) throw new Error(esc.tipo);
-          const data = await res.json();
-          if (!Array.isArray(data)) return { esc, data: [] };
-          return {
-            esc,
-            data: data.map((item) => ({ ...item, tipo: normalizarTipo(item.tipo, esc.tipo) }))
-          };
-        });
-
-        const resultados = await Promise.allSettled(pedidos);
-        const ok = resultados.filter((r) => r.status === "fulfilled").length;
-        for (const r of resultados) {
-          if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
-        }
-        fuenteEl.textContent = `Orden cumplida · Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
-        ejecutarBusqueda();
-      } finally {
-        btnCargarEsclavos.disabled = false;
-        btnCargarEsclavos.textContent = "Cargar secciones (JSON)";
-      }
-    }
-
-    async function ordenarInvestigacion(especieTexto) {
-      const consulta = limpiarTexto(especieTexto);
-      if (!consulta) {
-        fuenteEl.textContent = "Escribe una especie de Insecta antes de ordenar.";
-        qInput.focus();
-        return;
-      }
-      if (/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(consulta)) {
-        fuenteEl.textContent = "Orden rechazada: solo Insecta.";
-        return;
-      }
-      btnInvestigar.disabled = true;
-      btnInvestigar.textContent = "Investigando...";
-      try {
-        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=3&q=${encodeURIComponent(especieTexto.trim())}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("HTTP");
-        const data = await res.json();
-        const candidatos = (data.results || [])
-          .map((t) => ({
-            tipo: normalizarTipo(t.iconic_taxon_name, "Insecta"),
-            subgrupo: t.iconic_taxon_name || "Insecta",
-            nombre: t.name,
-            comun: t.preferred_common_name || "",
-            fuente: "Borrador iNaturalist (por verificar)",
-            habitat: "Verificar distribución local en campo.",
-            dieta: "Completar según familia.",
-            actividad: "Completar según observación.",
-            conducta: "Completar tras revisar.",
-            nota: "Ficha investigada por orden manual.",
-            meme: "Borrador recién salido del radar."
-          }))
-          .filter(esInsectoValido);
-
-        borradorInvestigado = candidatos;
-        colaJsonEl.textContent = JSON.stringify(candidatos, null, 2);
-        colaBox.classList.toggle("visible", candidatos.length > 0);
-        indexar(candidatos, "Borrador iNaturalist (por verificar)");
-        ejecutarBusqueda();
-        fuenteEl.textContent = candidatos.length
-          ? `Orden cumplida: ${candidatos.length} borrador(es) listos.`
-          : `Sin coincidencias de Insecta para "${especieTexto.trim()}".`;
-      } catch (_) {
-        fuenteEl.textContent = "Sin conexión al radar externo.";
-      } finally {
-        btnInvestigar.disabled = false;
-        btnInvestigar.textContent = "Ordenar investigación";
-      }
-    }
-
-    function interpretarConsulta(textoCrudo) {
-      const reglasActivas = INTENCIONES.filter((r) => r.clave.test(textoCrudo));
-      const palabrasLibres = limpiarTexto(textoCrudo)
-        .split(/\s+/)
-        .filter((w) => w.length > 2 && !["como", "cual", "que", "los", "las", "del", "con", "para", "por", "una", "uno"].includes(w));
-      return { reglasActivas, palabrasLibres };
-    }
-
-    function puntuarMatch(item, qLimpio, palabrasLibres) {
-      if (!qLimpio) return 0;
-      const cientifico = limpiarTexto(item.nombre);
-      const vulgar = limpiarTexto(item.comun || "");
-      if (cientifico === qLimpio || vulgar === qLimpio) return 120;
-      if (cientifico.startsWith(qLimpio) || vulgar.startsWith(qLimpio)) return 85;
-      if (cientifico.includes(qLimpio) || vulgar.includes(qLimpio)) return 55;
-      const hits = palabrasLibres.filter((p) => item._blob.includes(p)).length;
-      return hits > 0 ? hits * 20 : -1;
-    }
-
-    function abrirModal(item) {
-      actual = item;
-      modoMeme = false;
-      pintarModal();
-      if (typeof modal.showModal === "function") modal.showModal();
-      else modal.setAttribute("open", "");
-    }
-
-    function cerrarModal() {
-      if (typeof modal.close === "function" && modal.open) modal.close();
-      else modal.removeAttribute("open");
-    }
-
-    function pintarModal() {
-      if (!actual) return;
-      mTitulo.textContent = actual.nombre;
-      mTipo.textContent = actual.subgrupo ? `${actual.tipo} · ${actual.subgrupo}` : actual.tipo;
-      mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
-      mFuente.textContent = actual.fuente || "Catálogo";
-      mHabitat.textContent = actual.habitat || "Sin dato";
-      mDieta.textContent = actual.dieta || "Sin dato";
-      mActividad.textContent = actual.actividad || "Sin dato";
-      mConducta.textContent = actual.conducta || "Sin dato";
-      mNota.textContent = modoMeme ? (actual.meme || actual.nota || "Sin meme") : (actual.nota || "Sin nota");
-      mModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
-    }
-
-    function renderLote() {
-      const lote = matches.slice(cursor, cursor + BATCH);
-      const frag = document.createDocumentFragment();
-      for (const item of lote) {
-        const row = document.createElement("article");
-        row.className = "result";
-
-        const info = document.createElement("div");
-        const sub = document.createElement("div");
-        sub.className = "result-sub";
-        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.fuente}`;
-
-        const h2 = document.createElement("h2");
-        h2.className = "result-title";
-        h2.textContent = item.nombre;
-
-        info.append(sub, h2);
-        if (item.comun) {
-          const vulgar = document.createElement("div");
-          vulgar.className = "result-vulgar";
-          vulgar.textContent = item.comun;
-          info.appendChild(vulgar);
-        }
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = "Mostrar información";
-        btn.dataset.nombre = item.nombre;
-        row.append(info, btn);
-        frag.appendChild(row);
-      }
-      resEl.appendChild(frag);
-      cursor += lote.length;
-
-      const restan = Math.max(0, matches.length - cursor);
-      btnMas.disabled = restan === 0;
-      btnMas.textContent = restan ? `Mostrar más (${Math.min(BATCH, restan)})` : "Fin de resultados";
-    }
-
-    function ejecutarBusqueda() {
-      const textoCrudo = qInput.value.trim();
-      const qLimpio = limpiarTexto(textoCrudo);
-      const { reglasActivas, palabrasLibres } = interpretarConsulta(textoCrudo);
-
-      const scored = [];
-      for (const item of indice) {
-        const okChip =
-          chipActivo === "Todo" ||
-          (chipActivo === "Generala" && item._blob.includes("generala")) ||
-          item.tipo === chipActivo;
-        if (!okChip) continue;
-
-        const score = qLimpio ? puntuarMatch(item, qLimpio, palabrasLibres) : 0;
-        if (qLimpio && score < 0) continue;
-        const bonusRegla = reglasActivas.some((r) => r.filtro(item)) ? 10 : 0;
-        scored.push({ item, score: score + bonusRegla });
-      }
-
-      if (qLimpio) scored.sort((a, b) => b.score - a.score);
-      matches = scored.map((s) => s.item);
-
-      const pistas = reglasActivas.map((r) => r.etiqueta);
-      resumenEl.textContent = textoCrudo || pistas.length
-        ? `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
-        : `Índice activo: ${matches.length} especies listas en ${chipActivo}.`;
-
-      resEl.textContent = "";
-      cursor = 0;
-      metaEl.textContent = `Resultados: ${matches.length}${textoCrudo ? ` para "${textoCrudo}"` : ""}`;
-      renderLote();
-    }
-
-    function renderChips() {
-      chipsEl.querySelectorAll("button[data-chip]").forEach((b) => b.remove());
-      for (const c of CHIPS) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = c;
-        b.dataset.chip = c;
-        b.classList.toggle("active", c === chipActivo);
-        chipsEl.appendChild(b);
-      }
-    }
-
-    function limpiarCamara() {
-      camInput.value = "";
-      if (fotoUrlActiva) {
-        URL.revokeObjectURL(fotoUrlActiva);
-        fotoUrlActiva = null;
-      }
-      camPreview.removeAttribute("src");
-      camPanel.classList.remove("visible");
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-
-      if (btn.dataset.chip) {
-        chipActivo = btn.dataset.chip;
-        renderChips();
-        ejecutarBusqueda();
-        return;
-      }
-      if (btn.dataset.nombre) {
-        const item = indice.find((x) => x.nombre === btn.dataset.nombre);
-        if (item) abrirModal(item);
-        return;
-      }
-      if (btn === btnMas) renderLote();
-      else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
-      else if (btn === btnInvestigar) ordenarInvestigacion(qInput.value);
-      else if (btn === btnCopiarJson && borradorInvestigado.length) {
-        navigator.clipboard?.writeText(JSON.stringify(borradorInvestigado, null, 2));
-        btnCopiarJson.textContent = "Copiado";
-        setTimeout(() => { btnCopiarJson.textContent = "Copiar JSON"; }, 1500);
-      }
-      else if (btn === camLimpiar) limpiarCamara();
-      else if (btn === mModo) { modoMeme = !modoMeme; pintarModal(); }
-      else if (btn === mCerrar) cerrarModal();
-      else if (btn === btnReset) {
-        qInput.value = "";
-        chipActivo = "Todo";
-        limpiarCamara();
-        colaBox.classList.remove("visible");
-        renderChips();
-        ejecutarBusqueda();
-      }
-    });
-
-    camInput.addEventListener("change", () => {
-      const file = camInput.files && camInput.files[0];
-      if (!file) return;
-      if (fotoUrlActiva) URL.revokeObjectURL(fotoUrlActiva);
-      fotoUrlActiva = URL.createObjectURL(file);
-      camPreview.src = fotoUrlActiva;
-      camNombre.textContent = `Foto: ${file.name}`;
-      camPanel.classList.add("visible");
-    });
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      ejecutarBusqueda();
-    });
-
-    indexar(BASE, "Base local (verificada)");
-    renderChips();
-    ejecutarBusqueda();
+    async function cargarStats() {{
+      const r = await fetch('/api/stats');
+      const d = await r.json();
+      document.getElementById('stats').textContent = JSON.stringify(d, null, 2);
+    }}
+    document.getElementById('btnCorregir').addEventListener('click', async () => {{
+      const texto = document.getElementById('entrada').value;
+      const r = await fetch('/api/corregir', {{
+        method: 'POST',
+        headers: {{ 'Content-Type': 'application/json' }},
+        body: JSON.stringify({{ texto }})
+      }});
+      const d = await r.json();
+      document.getElementById('salida').textContent = d.corregido;
+      document.getElementById('cambios').textContent = d.cambios.length
+        ? 'Cambios: ' + d.cambios.map(c => c.original + ' -> ' + c.corregida + ' [' + c.motivo + ']').join(', ')
+        : 'Sin cambios.';
+      cargarStats();
+    }});
+    document.getElementById('btnAdd').addEventListener('click', async () => {{
+      const mal = document.getElementById('reglaMal').value.trim();
+      const bien = document.getElementById('reglaBien').value.trim();
+      if (!mal || !bien) return;
+      await fetch('/api/reglas', {{
+        method: 'POST',
+        headers: {{ 'Content-Type': 'application/json' }},
+        body: JSON.stringify({{ mal, bien }})
+      }});
+      location.reload();
+    }});
+    cargarStats();
   </script>
 </body>
 </html>
+"""
+
+
+def exportar_sitio_estatico(bot: BotOrtografia, carpeta: str = "web_export") -> None:
+    os.makedirs(carpeta, exist_ok=True)
+    with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
+        f.write(renderizar_pagina_html(bot.db.directas))
+    with open(os.path.join(carpeta, "rules.json"), "w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "directas": bot.db.directas,
+                "vocabulario": sorted(bot.db.vocabulario),
+                "stats": bot.db.stats,
+            },
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+
+def crear_manejador_web(bot: BotOrtografia):
+    class ManejadorWeb(BaseHTTPRequestHandler):
+        def _enviar_json(self, codigo: int, payload: object) -> None:
+            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(codigo)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:
+            ruta = urllib.parse.urlparse(self.path).path
+            if ruta in ("/", "/index.html"):
+                html_bytes = renderizar_pagina_html(bot.db.directas).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html_bytes)))
+                self.end_headers()
+                self.wfile.write(html_bytes)
+                return
+            if ruta == "/api/stats":
+                with bot.db.lock:
+                    self._enviar_json(200, dict(bot.db.stats))
+                return
+            if ruta == "/api/reglas":
+                with bot.db.lock:
+                    self._enviar_json(200, dict(bot.db.directas))
+                return
+            self._enviar_json(404, {"error": "No encontrado"})
+
+        def do_POST(self) -> None:
+            ruta = urllib.parse.urlparse(self.path).path
+            longitud = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(longitud)
+            try:
+                body = json.loads(raw.decode("utf-8"))
+            except json.JSONDecodeError:
+                self._enviar_json(400, {"error": "JSON inválido"})
+                return
+
+            if ruta == "/api/corregir":
+                texto = str(body.get("texto", ""))
+                corr, cambios = bot.corregir_texto(texto, canal="web")
+                self._enviar_json(
+                    200,
+                    {
+                        "original": texto,
+                        "corregido": corr,
+                        "cambios": [c.__dict__ for c in cambios],
+                    },
+                )
+                return
+
+            if ruta == "/api/reglas":
+                mal = str(body.get("mal", "")).strip().lower()
+                bien = str(body.get("bien", "")).strip()
+                if not mal or not bien:
+                    self._enviar_json(400, {"error": "Faltan 'mal' o 'bien'"})
+                    return
+                with bot.db.lock:
+                    bot.db.directas[mal] = bien
+                    bot.db.stats["reglas_agregadas"] += 1
+                    bot.db._guardar_locked()
+                self._enviar_json(200, {"ok": True, "mal": mal, "bien": bien})
+                return
+
+            self._enviar_json(404, {"error": "Ruta no válida"})
+
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+    return ManejadorWeb
+
+
+def enviar_discord_webhook(webhook_url: str, contenido: str) -> None:
+    req = urllib.request.Request(
+        webhook_url,
+        data=json.dumps({"content": contenido[:2000]}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            pass
+    except urllib.error.URLError as exc:
+        print(f"[Discord] Error webhook: {exc}")
+
+
+def loop_telegram_polling(bot: BotOrtografia, token: str, stop_event: threading.Event) -> None:
+    base = f"https://api.telegram.org/bot{token}"
+    offset = 0
+    print("[Telegram] Polling iniciado.")
+    while not stop_event.is_set():
+        url = f"{base}/getUpdates?timeout=20&offset={offset}"
+        try:
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for upd in data.get("result", []):
+                offset = upd["update_id"] + 1
+                msg = upd.get("message") or {}
+                chat_id = (msg.get("chat") or {}).get("id")
+                texto = msg.get("text")
+                if not chat_id or not texto:
+                    continue
+
+                if texto.startswith("/stats"):
+                    respuesta = json.dumps(bot.db.stats, ensure_ascii=False, indent=2)
+                elif texto.startswith("/add "):
+                    cuerpo = texto[5:].strip()
+                    if "=" in cuerpo:
+                        mal, bien = [p.strip() for p in cuerpo.split("=", 1)]
+                        with bot.db.lock:
+                            bot.db.directas[mal.lower()] = bien
+                            bot.db.stats["reglas_agregadas"] += 1
+                            bot.db._guardar_locked()
+                        respuesta = f"Regla agregada: {mal.lower()} -> {bien}"
+                    else:
+                        respuesta = "Usa: /add mal=bien"
+                elif texto.startswith("/start"):
+                    respuesta = "Envía un texto para corregir. Comandos: /stats, /add mal=bien"
+                else:
+                    corr, cambios = bot.corregir_texto(texto, canal="telegram")
+                    respuesta = corr if not cambios else f"{corr}\nCambios: " + ", ".join(
+                        f"{c.original}->{c.corregida}" for c in cambios
+                    )
+
+                payload = json.dumps({"chat_id": chat_id, "text": respuesta}).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{base}/sendMessage",
+                    data=payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=10):
+                    pass
+        except Exception as exc:
+            if not stop_event.is_set():
+                print(f"[Telegram] Reintentando: {exc}")
+            stop_event.wait(3)
+
+
+def repl(bot: BotOrtografia) -> None:
+    print("REPL listo. Comandos: /ayuda, /add mal=bien, /vocab pal, /diff, /undo, /stats, /srt e s, /salir")
+    while True:
+        try:
+            linea = input("> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nChao.")
+            break
+        if not linea:
+            continue
+        low = linea.lower()
+        if low in {"/salir", "salir", "exit"}:
+            print("Chao.")
+            break
+        if low == "/ayuda":
+            print("/add mal=bien | /vocab palabra | /diff | /undo | /stats | /srt entrada salida | /salir")
+            continue
+        if low == "/stats":
+            print(json.dumps(bot.db.stats, ensure_ascii=False, indent=2))
+            continue
+        if low == "/diff":
+            if bot.db.historial:
+                h = bot.db.historial[-1]
+                print(bot.generar_diff(h.original, h.corregida) or "Sin diferencias.")
+            else:
+                print("Sin historial.")
+            continue
+        if low == "/undo":
+            prev = bot.deshacer_ultimo()
+            print(f"Eliminado: {prev.original}" if prev else "Historial vacío.")
+            continue
+        if linea.startswith("/add "):
+            cuerpo = linea[5:].strip()
+            if "=" in cuerpo:
+                mal, bien = [p.strip() for p in cuerpo.split("=", 1)]
+                with bot.db.lock:
+                    bot.db.directas[mal.lower()] = bien
+                    bot.db.stats["reglas_agregadas"] += 1
+                    bot.db._guardar_locked()
+                print(f"OK: {mal.lower()} -> {bien}")
+            continue
+        if linea.startswith("/vocab "):
+            pal = linea[7:].strip().lower()
+            if PALABRA_RE.match(pal):
+                with bot.db.lock:
+                    bot.db.vocabulario.add(pal)
+                    bot.db._guardar_locked()
+                print(f"OK vocab: {pal}")
+            continue
+        if linea.startswith("/srt "):
+            partes = linea.split()
+            if len(partes) == 3:
+                n = bot.procesar_archivo_srt(partes[1], partes[2])
+                print(f"SRT listo ({n} cambios).")
+            continue
+
+        corr, cambios = bot.corregir_texto(linea, canal="cli")
+        print(f"Corregido: {corr}")
+        if cambios:
+            print("Cambios  :", ", ".join(f"{c.original}->{c.corregida} ({c.motivo})" for c in cambios))
+
+
+def main(argv: Optional[Iterable[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Suite completa de ortografía en español.")
+    parser.add_argument("--db", default=DEFAULT_DB_PATH)
+    parser.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", "8080")))
+    parser.add_argument("--sin-web", action="store_true")
+    parser.add_argument("--exportar-web", metavar="CARPETA", help="Exporta index.html y rules.json.")
+    parser.add_argument("--texto", help="Corrige un texto y sale.")
+    parser.add_argument("--srt", nargs=2, metavar=("ENTRADA", "SALIDA"))
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    bot = BotOrtografia(BaseConocimiento(args.db))
+
+    if args.exportar_web:
+        exportar_sitio_estatico(bot, args.exportar_web)
+        print(f"Exportado en {args.exportar_web}/")
+        return 0
+
+    if args.srt:
+        n = bot.procesar_archivo_srt(args.srt[0], args.srt[1])
+        print(f"SRT listo ({n} cambios) -> {args.srt[1]}")
+        return 0
+
+    if args.texto is not None:
+        corr, cambios = bot.corregir_texto(args.texto, canal="cli")
+        print(corr)
+        if cambios:
+            print("CAMBIOS:", [c.__dict__ for c in cambios], file=sys.stderr)
+        return 0
+
+    stop_event = threading.Event()
+    servidor: Optional[ThreadingHTTPServer] = None
+
+    if not args.sin_web:
+        servidor = ThreadingHTTPServer(("127.0.0.1", args.puerto), crear_manejador_web(bot))
+        threading.Thread(target=servidor.serve_forever, daemon=True).start()
+        print(f"[Web] http://127.0.0.1:{args.puerto}/")
+
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if tg_token:
+        threading.Thread(target=loop_telegram_polling, args=(bot, tg_token, stop_event), daemon=True).start()
+
+    dc_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if dc_webhook:
+        enviar_discord_webhook(dc_webhook, "Suite de ortografía iniciada.")
+
+    try:
+        repl(bot)
+    finally:
+        stop_event.set()
+        if servidor is not None:
+            servidor.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
