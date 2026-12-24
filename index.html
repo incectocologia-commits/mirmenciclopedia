@@ -632,3 +632,75 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+def renderizar_pagina_html(directas: Dict[str, str], offline: bool = False) -> str:
+    reglas_items = "\n".join(
+        f"          <li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
+        for k, v in sorted(directas.items())
+    )
+    reglas_json = json.dumps(directas, ensure_ascii=False)
+    js_block = (
+        f"let REGLAS={reglas_json};"
+        "fetch('./rules.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.directas)REGLAS={...REGLAS,...d.directas};}).catch(()=>{});"
+        "document.getElementById('stats').textContent='Modo estático';"
+        "document.getElementById('btnAdd').disabled=true;"
+        "document.getElementById('btnCorregir').onclick=()=>{const t=document.getElementById('entrada').value;const ch=[];"
+        "const s=t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,w=>{const l=w.toLowerCase();if(REGLAS[l]){let r=REGLAS[l];"
+        "if(w===w.toUpperCase())r=r.toUpperCase();else if(w[0]===w[0].toUpperCase())r=r[0].toUpperCase()+r.slice(1);"
+        "if(r!==w)ch.push(w+'->'+r);return r;}return w;}).replace(/\\s+([,.;:!?])/g,'$1');"
+        "document.getElementById('salida').textContent=s||'—';"
+        "document.getElementById('cambios').textContent=ch.length?'Cambios: '+ch.join(', '):'Sin cambios.';};"
+        if offline
+        else "async function stats(){const r=await fetch('/api/stats');document.getElementById('stats').textContent=JSON.stringify(await r.json(),null,2);}"
+        "document.getElementById('btnCorregir').onclick=async()=>{const t=document.getElementById('entrada').value;"
+        "const r=await fetch('/api/corregir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t})});"
+        "const d=await r.json();document.getElementById('salida').textContent=d.corregido||'—';"
+        "document.getElementById('cambios').textContent=d.cambios.length?'Cambios: '+d.cambios.map(c=>c.original+'->'+c.corregida).join(', '):'Sin cambios.';stats();};"
+        "document.getElementById('btnAdd').onclick=async()=>{const mal=document.getElementById('reglaMal').value.trim(),bien=document.getElementById('reglaBien').value.trim();"
+        "if(!mal||!bien)return;await fetch('/api/reglas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mal,bien})});location.reload();};stats();"
+    )
+    return f"""<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Suite Corrector</title>
+  <style>
+    body.app-body{{font-family:system-ui,sans-serif;font-size:19px;max-width:1180px;margin:2rem auto;padding:0 1.2rem;background:#101214;color:#eef2f6}}
+    textarea,input{{padding:1rem;border-radius:10px;border:1px solid #2b313a;background:#181c22;color:#fff;font-size:1.15rem}}
+    textarea{{width:100%;min-height:220px;box-sizing:border-box}}
+    button{{padding:.95rem 1.4rem;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}}
+    .row{{display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap}}
+    .box{{margin-top:1.25rem;padding:1.4rem;border-radius:12px;background:#181c22}}
+    ul{{columns:2}}
+    code{{color:#80cbc4}}
+  </style>
+</head>
+<body class="app-body">
+  <main class="app-main">
+    <h1>Suite Corrector Ortográfico</h1>
+    <textarea id="entrada" placeholder="Escribe aquí..."></textarea>
+    <div class="row">
+      <button id="btnCorregir" type="button">Corregir</button>
+      <input id="reglaMal" placeholder="mal">
+      <input id="reglaBien" placeholder="bien">
+      <button id="btnAdd" type="button">Agregar</button>
+    </div>
+    <section class="box">
+      <h2>Resultado</h2>
+      <p id="salida">—</p>
+      <small id="cambios">Sin cambios.</small>
+    </section>
+    <section class="box">
+      <h2>Estadísticas</h2>
+      <pre id="stats">Cargando...</pre>
+    </section>
+    <section class="box">
+      <h2>Diccionario ({len(directas)})</h2>
+      <ul>
+{reglas_items}
+      </ul>
+    </section>
+  </main>
+  <script>{js_block}</script>
+</body>
+</html>"""
