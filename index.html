@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Suite completa de ortografía básica en español:
-- Motor con persistencia JSON, Damerau-Levenshtein, teclado QWERTY, contexto y .srt/.txt
-- Servidor web + API REST + exportador de página estática (HTML/CSS/JS)
-- Bots de Telegram (polling), Discord (webhook + gateway/HTTP opcional) y consola REPL
-"""
+"""Suite completa en un solo archivo: motor de ortografía, web/API, Telegram, Discord y REPL."""
 
 from __future__ import annotations
 
@@ -22,7 +18,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Dict, Iterable, List, Optional, Set, Tuple
-
 
 DEFAULT_DB_PATH = "bot_ortografia_db.json"
 
@@ -50,8 +45,8 @@ DICCIONARIO_INICIAL: Dict[str, str] = {
     "pagina": "página", "numero": "número", "titulo": "título", "indice": "índice",
     "logica": "lógica", "practica": "práctica", "teoria": "teoría", "biologia": "biología",
     "entomologia": "entomología", "especie": "especie", "habitat": "hábitat",
-    "haber": "a ver", "aver": "a ver", "valla": "vaya", "halla": "haya",
-    "echo": "hecho", "tubo": "tuvo", "iva": "iba", "hiva": "iba",
+    "aver": "a ver", "valla": "vaya", "halla": "haya",
+    "tubo": "tuvo", "iva": "iba", "hiva": "iba",
     "aser": "hacer", "haser": "hacer", "savia": "sabía",
     "camponotus": "Camponotus", "coptopteryx": "Coptopteryx",
     "pheidole": "Pheidole", "solenopsis": "Solenopsis", "linepithema": "Linepithema",
@@ -63,7 +58,7 @@ VOCABULARIO_INICIAL: List[str] = [
     "pero", "porque", "porqué", "cuando", "dónde", "quién", "cuál", "cuánto",
     "video", "videos", "audio", "audios", "bot", "bots", "código", "códigos",
     "ortografía", "gramática", "básica", "corrección", "correcciones", "revisión",
-    "hormiga", "hormigas", "reina", "obrera", "soldado", "mantis", "nativa", "nativas",
+    "hormiga", "hormigas", "obrera", "soldado", "mantis", "nativa", "nativas",
     "fauna", "flora", "insecto", "insectos", "artrópodo", "artrópodos", "especie", "especies",
     "canal", "editar", "edición", "cortar", "recorte", "guardar", "archivo", "archivos",
     "subtítulo", "subtítulos", "guion", "guiones", "escena", "escenas", "transición",
@@ -107,7 +102,7 @@ class RegistroHistorial:
 class BaseConocimiento:
     def __init__(self, path: str = DEFAULT_DB_PATH) -> None:
         self.path = path
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.directas: Dict[str, str] = {k.lower(): v for k, v in DICCIONARIO_INICIAL.items()}
         self.vocabulario: Set[str] = {w.lower() for w in VOCABULARIO_INICIAL}
         self.historial: List[RegistroHistorial] = []
@@ -131,12 +126,15 @@ class BaseConocimiento:
                     data = json.load(f)
                 if isinstance(data.get("directas"), dict):
                     for k, v in data["directas"].items():
-                        self.directas[str(k).lower()] = str(v)
+                        if str(k).strip() and str(v).strip():
+                            self.directas[str(k).lower().strip()] = str(v).strip()
                 if isinstance(data.get("vocabulario"), list):
-                    self.vocabulario.update(str(w).lower() for w in data["vocabulario"])
+                    self.vocabulario.update(
+                        str(w).lower().strip() for w in data["vocabulario"] if str(w).strip()
+                    )
                 if isinstance(data.get("stats"), dict):
                     for k, v in data["stats"].items():
-                        if k in self.stats and isinstance(v, int):
+                        if k in self.stats and isinstance(v, int) and v >= 0:
                             self.stats[k] = v
                 if isinstance(data.get("historial"), list):
                     self.historial = [
@@ -148,11 +146,15 @@ class BaseConocimiento:
                             cambios=list(item.get("cambios", [])),
                         )
                         for item in data["historial"][-300:]
+                        if isinstance(item, dict)
                     ]
             except (OSError, json.JSONDecodeError):
                 pass
 
     def _guardar_locked(self) -> None:
+        carpeta = os.path.dirname(os.path.abspath(self.path))
+        if carpeta:
+            os.makedirs(carpeta, exist_ok=True)
         payload = {
             "directas": self.directas,
             "vocabulario": sorted(self.vocabulario),
@@ -186,21 +188,15 @@ def distancia_damerau_levenshtein(a: str, b: str) -> int:
         return len_b
     if len_b == 0:
         return len_a
-
     dp = [[0] * (len_b + 1) for _ in range(len_a + 1)]
     for i in range(len_a + 1):
         dp[i][0] = i
     for j in range(len_b + 1):
         dp[0][j] = j
-
     for i in range(1, len_a + 1):
         for j in range(1, len_b + 1):
             cost = 0 if a[i - 1] == b[j - 1] else 1
-            dp[i][j] = min(
-                dp[i - 1][j] + 1,
-                dp[i][j - 1] + 1,
-                dp[i - 1][j - 1] + cost,
-            )
+            dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost)
             if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
                 dp[i][j] = min(dp[i][j], dp[i - 2][j - 2] + cost)
     return dp[len_a][len_b]
@@ -229,19 +225,14 @@ class BotOrtografia:
         self.db = db or BaseConocimiento()
 
     def _corregir_token_palabra(
-        self,
-        palabra: str,
-        prev_lower: Optional[str],
-        next_lower: Optional[str],
+        self, palabra: str, prev_lower: Optional[str], next_lower: Optional[str]
     ) -> Tuple[str, Optional[str]]:
         lower = palabra.lower()
-
         if lower == "haber" and prev_lower not in {
             "de", "puede", "pueden", "debe", "deben", "va", "van", "iba", "iban"
         }:
             if next_lower not in {"tenido", "sido", "estado", "hecho", "ido", "venido", "podido", "debido"}:
                 return copiar_casing(palabra, "a ver"), "contexto(haber->a ver)"
-
         if lower == "mas" and next_lower not in {"que", "de", "o", "bien", "tarde", "temprano", "rapido", "rápido"}:
             return copiar_casing(palabra, "más"), "contexto(mas->más)"
 
@@ -257,7 +248,6 @@ class BotOrtografia:
             corr = copiar_casing(palabra, directa)
             if corr != palabra:
                 return corr, "diccionario"
-
         if en_vocab:
             return palabra, None
 
@@ -278,13 +268,11 @@ class BotOrtografia:
                     mejor_w = w
         if mejor_w and mejor_score <= 1.35:
             return copiar_casing(palabra, mejor_w), f"similitud({mejor_w})"
-
         return palabra, None
 
     def corregir_texto(self, texto: str, canal: str = "cli", registrar: bool = True) -> Tuple[str, List[Cambio]]:
         tokens = TOKEN_RE.findall(texto)
         palabras_idx = [i for i, t in enumerate(tokens) if PALABRA_RE.match(t)]
-
         salida: List[str] = list(tokens)
         cambios: List[Cambio] = []
 
@@ -292,7 +280,6 @@ class BotOrtografia:
             tok = tokens[idx]
             prev_lower = tokens[palabras_idx[pos_num - 1]].lower() if pos_num > 0 else None
             next_lower = tokens[palabras_idx[pos_num + 1]].lower() if pos_num + 1 < len(palabras_idx) else None
-
             corr, motivo = self._corregir_token_palabra(tok, prev_lower, next_lower)
             if motivo and corr != tok:
                 salida[idx] = corr
@@ -325,7 +312,6 @@ class BotOrtografia:
                     self.db.stats["mensajes_telegram"] += 1
                 elif canal == "discord":
                     self.db.stats["mensajes_discord"] += 1
-
                 if cambios or resultado != texto:
                     self.db.historial.append(
                         RegistroHistorial(
@@ -337,37 +323,34 @@ class BotOrtografia:
                         )
                     )
                 self.db._guardar_locked()
-
         return resultado, cambios
 
     def generar_diff(self, original: str, corregido: str) -> str:
-        lineas = difflib.unified_diff(
-            original.splitlines(),
-            corregido.splitlines(),
-            fromfile="original",
-            tofile="corregido",
-            lineterm="",
+        return "\n".join(
+            difflib.unified_diff(
+                original.splitlines(), corregido.splitlines(), fromfile="original", tofile="corregido", lineterm=""
+            )
         )
-        return "\n".join(lineas)
 
     def procesar_archivo_srt(self, ruta_entrada: str, ruta_salida: str) -> int:
         with open(ruta_entrada, "r", encoding="utf-8") as f:
             lineas = f.read().splitlines()
-
         salida: List[str] = []
-        total_cambios = 0
+        total = 0
         for linea in lineas:
             if not linea.strip() or linea.strip().isdigit() or SRT_TIME_RE.match(linea.strip()):
                 salida.append(linea)
             else:
                 corr, cambios = self.corregir_texto(linea, canal="srt", registrar=False)
-                total_cambios += len(cambios)
+                total += len(cambios)
                 salida.append(corr)
-
+        carpeta = os.path.dirname(os.path.abspath(ruta_salida))
+        if carpeta:
+            os.makedirs(carpeta, exist_ok=True)
         with open(ruta_salida, "w", encoding="utf-8") as f:
             f.write("\n".join(salida) + "\n")
         self.db.guardar()
-        return total_cambios
+        return total
 
     def deshacer_ultimo(self) -> Optional[RegistroHistorial]:
         with self.db.lock:
@@ -378,110 +361,63 @@ class BotOrtografia:
             return ultimo
 
 
-def renderizar_pagina_html(directas: Dict[str, str]) -> str:
+def renderizar_pagina_html(directas: Dict[str, str], offline: bool = False) -> str:
     reglas_items = "".join(
         f"<li><code>{html.escape(k)}</code> → <strong>{html.escape(v)}</strong></li>"
         for k, v in sorted(directas.items())
     )
-    return f"""<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Suite Corrector Ortográfico</title>
-  <style>
-    body {{ font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #101214; color: #eef2f6; }}
-    textarea, input {{ padding: 0.65rem; border-radius: 8px; border: 1px solid #2b313a; background: #181c22; color: #fff; font-size: 1rem; }}
-    textarea {{ width: 100%; min-height: 130px; }}
-    button {{ padding: 0.65rem 1.15rem; border: 0; border-radius: 8px; background: #2e7d32; color: #fff; font-weight: 600; cursor: pointer; }}
-    .row {{ display: flex; gap: 0.5rem; margin-top: 0.65rem; flex-wrap: wrap; }}
-    .box {{ margin-top: 1rem; padding: 1rem; border-radius: 10px; background: #181c22; border: 1px solid #282e37; }}
-    ul {{ columns: 3; padding-left: 1.2rem; }}
-    code {{ color: #80cbc4; }}
-  </style>
-</head>
-<body>
-  <h1>Suite Corrector Ortográfico</h1>
-  <textarea id="entrada" placeholder="Escribe aquí... ej: ola xq no me sale el codigo mas facil"></textarea>
-  <div class="row">
-    <button id="btnCorregir" type="button">Corregir</button>
-    <input id="reglaMal" placeholder="error (ej: xq)" />
-    <input id="reglaBien" placeholder="corrección (ej: por qué)" />
-    <button id="btnAdd" type="button">Agregar regla</button>
-  </div>
-  <div class="box">
-    <h3>Resultado</h3>
-    <p id="salida">—</p>
-    <small id="cambios">Sin cambios aún.</small>
-  </div>
-  <div class="box">
-    <h3>Estadísticas</h3>
-    <pre id="stats">Cargando...</pre>
-  </div>
-  <div class="box">
-    <h3>Diccionario ({len(directas)} reglas)</h3>
-    <ul id="reglas">{reglas_items}</ul>
-  </div>
-  <script>
-    async function cargarStats() {{
-      const r = await fetch('/api/stats');
-      const d = await r.json();
-      document.getElementById('stats').textContent = JSON.stringify(d, null, 2);
-    }}
-    document.getElementById('btnCorregir').addEventListener('click', async () => {{
-      const texto = document.getElementById('entrada').value;
-      const r = await fetch('/api/corregir', {{
-        method: 'POST',
-        headers: {{ 'Content-Type': 'application/json' }},
-        body: JSON.stringify({{ texto }})
-      }});
-      const d = await r.json();
-      document.getElementById('salida').textContent = d.corregido;
-      document.getElementById('cambios').textContent = d.cambios.length
-        ? 'Cambios: ' + d.cambios.map(c => c.original + ' -> ' + c.corregida + ' [' + c.motivo + ']').join(', ')
-        : 'Sin cambios.';
-      cargarStats();
-    }});
-    document.getElementById('btnAdd').addEventListener('click', async () => {{
-      const mal = document.getElementById('reglaMal').value.trim();
-      const bien = document.getElementById('reglaBien').value.trim();
-      if (!mal || !bien) return;
-      await fetch('/api/reglas', {{
-        method: 'POST',
-        headers: {{ 'Content-Type': 'application/json' }},
-        body: JSON.stringify({{ mal, bien }})
-      }});
-      location.reload();
-    }});
-    cargarStats();
-  </script>
-</body>
-</html>
-"""
+    reglas_json = json.dumps(directas, ensure_ascii=False)
+    js_block = (
+        f"let REGLAS={reglas_json};"
+        "fetch('./rules.json').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.directas)REGLAS={...REGLAS,...d.directas};}).catch(()=>{});"
+        "document.getElementById('stats').textContent='Modo estático';"
+        "document.getElementById('btnAdd').disabled=true;"
+        "document.getElementById('btnCorregir').onclick=()=>{const t=document.getElementById('entrada').value;const ch=[];"
+        "const s=t.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,w=>{const l=w.toLowerCase();if(REGLAS[l]){let r=REGLAS[l];"
+        "if(w===w.toUpperCase())r=r.toUpperCase();else if(w[0]===w[0].toUpperCase())r=r[0].toUpperCase()+r.slice(1);"
+        "if(r!==w)ch.push(w+'->'+r);return r;}return w;}).replace(/\\s+([,.;:!?])/g,'$1');"
+        "document.getElementById('salida').textContent=s||'—';"
+        "document.getElementById('cambios').textContent=ch.length?'Cambios: '+ch.join(', '):'Sin cambios.';};"
+        if offline
+        else "async function stats(){const r=await fetch('/api/stats');document.getElementById('stats').textContent=JSON.stringify(await r.json(),null,2);}"
+        "document.getElementById('btnCorregir').onclick=async()=>{const t=document.getElementById('entrada').value;"
+        "const r=await fetch('/api/corregir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:t})});"
+        "const d=await r.json();document.getElementById('salida').textContent=d.corregido||'—';"
+        "document.getElementById('cambios').textContent=d.cambios.length?'Cambios: '+d.cambios.map(c=>c.original+'->'+c.corregida).join(', '):'Sin cambios.';stats();};"
+        "document.getElementById('btnAdd').onclick=async()=>{const mal=document.getElementById('reglaMal').value.trim(),bien=document.getElementById('reglaBien').value.trim();"
+        "if(!mal||!bien)return;await fetch('/api/reglas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mal,bien})});location.reload();};stats();"
+    )
+    return (
+        f"<!doctype html><html lang='es'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>Suite Corrector</title><style>body.app-body{{font-family:system-ui,sans-serif;font-size:19px;max-width:1180px;margin:2rem auto;padding:0 1.2rem;background:#101214;color:#eef2f6}}"
+        f"textarea,input{{padding:1rem;border-radius:10px;border:1px solid #2b313a;background:#181c22;color:#fff;font-size:1.15rem}}"
+        f"textarea{{width:100%;min-height:220px;box-sizing:border-box}}button{{padding:.95rem 1.4rem;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}}"
+        f".row{{display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap}}.box{{margin-top:1.25rem;padding:1.4rem;border-radius:12px;background:#181c22}}ul{{columns:2}}code{{color:#80cbc4}}</style></head>"
+        f"<body class='app-body'><main class='app-main'><h1>Suite Corrector Ortográfico</h1>"
+        f"<textarea id='entrada' placeholder='Escribe aquí...'></textarea><div class='row'><button id='btnCorregir' type='button'>Corregir</button>"
+        f"<input id='reglaMal' placeholder='mal'><input id='reglaBien' placeholder='bien'><button id='btnAdd' type='button'>Agregar</button></div>"
+        f"<section class='box'><h2>Resultado</h2><p id='salida'>—</p><small id='cambios'>Sin cambios.</small></section>"
+        f"<section class='box'><h2>Estadísticas</h2><pre id='stats'>Cargando...</pre></section>"
+        f"<section class='box'><h2>Diccionario ({len(directas)})</h2><ul>{reglas_items}</ul></section></main>"
+        f"<script>{js_block}</script></body></html>"
+    )
 
 
 def exportar_sitio_estatico(bot: BotOrtografia, carpeta: str = "web_export") -> None:
     os.makedirs(carpeta, exist_ok=True)
+    with bot.db.lock:
+        directas, vocab, stats = dict(bot.db.directas), sorted(bot.db.vocabulario), dict(bot.db.stats)
     with open(os.path.join(carpeta, "index.html"), "w", encoding="utf-8") as f:
-        f.write(renderizar_pagina_html(bot.db.directas))
+        f.write(renderizar_pagina_html(directas, offline=True))
     with open(os.path.join(carpeta, "rules.json"), "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "directas": bot.db.directas,
-                "vocabulario": sorted(bot.db.vocabulario),
-                "stats": bot.db.stats,
-            },
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
+        json.dump({"directas": directas, "vocabulario": vocab, "stats": stats}, f, ensure_ascii=False, indent=2)
 
 
 def crear_manejador_web(bot: BotOrtografia):
     class ManejadorWeb(BaseHTTPRequestHandler):
-        def _enviar_json(self, codigo: int, payload: object) -> None:
+        def _json(self, code: int, payload: object) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(codigo)
+            self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
@@ -490,174 +426,143 @@ def crear_manejador_web(bot: BotOrtografia):
         def do_GET(self) -> None:
             ruta = urllib.parse.urlparse(self.path).path
             if ruta in ("/", "/index.html"):
-                html_bytes = renderizar_pagina_html(bot.db.directas).encode("utf-8")
+                with bot.db.lock:
+                    directas = dict(bot.db.directas)
+                raw = renderizar_pagina_html(directas, offline=False).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(html_bytes)))
+                self.send_header("Content-Length", str(len(raw)))
                 self.end_headers()
-                self.wfile.write(html_bytes)
+                self.wfile.write(raw)
                 return
             if ruta == "/api/stats":
                 with bot.db.lock:
-                    self._enviar_json(200, dict(bot.db.stats))
+                    self._json(200, dict(bot.db.stats))
                 return
             if ruta == "/api/reglas":
                 with bot.db.lock:
-                    self._enviar_json(200, dict(bot.db.directas))
+                    self._json(200, dict(bot.db.directas))
                 return
-            self._enviar_json(404, {"error": "No encontrado"})
+            self._json(404, {"error": "No encontrado"})
 
         def do_POST(self) -> None:
             ruta = urllib.parse.urlparse(self.path).path
-            longitud = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(longitud)
             try:
-                body = json.loads(raw.decode("utf-8"))
-            except json.JSONDecodeError:
-                self._enviar_json(400, {"error": "JSON inválido"})
+                n = max(0, int(self.headers.get("Content-Length", "0")))
+            except ValueError:
+                n = 0
+            try:
+                body = json.loads(self.rfile.read(n).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self._json(400, {"error": "JSON inválido"})
                 return
-
             if ruta == "/api/corregir":
                 texto = str(body.get("texto", ""))
                 corr, cambios = bot.corregir_texto(texto, canal="web")
-                self._enviar_json(
-                    200,
-                    {
-                        "original": texto,
-                        "corregido": corr,
-                        "cambios": [c.__dict__ for c in cambios],
-                    },
-                )
+                self._json(200, {"original": texto, "corregido": corr, "cambios": [c.__dict__ for c in cambios]})
                 return
-
             if ruta == "/api/reglas":
                 mal = str(body.get("mal", "")).strip().lower()
                 bien = str(body.get("bien", "")).strip()
                 if not mal or not bien:
-                    self._enviar_json(400, {"error": "Faltan 'mal' o 'bien'"})
+                    self._json(400, {"error": "Faltan datos"})
                     return
                 with bot.db.lock:
                     bot.db.directas[mal] = bien
                     bot.db.stats["reglas_agregadas"] += 1
                     bot.db._guardar_locked()
-                self._enviar_json(200, {"ok": True, "mal": mal, "bien": bien})
+                self._json(200, {"ok": True, "mal": mal, "bien": bien})
                 return
-
-            self._enviar_json(404, {"error": "Ruta no válida"})
+            self._json(404, {"error": "Ruta inválida"})
 
         def log_message(self, format: str, *args: object) -> None:
             return
-
     return ManejadorWeb
 
 
-def enviar_discord_webhook(webhook_url: str, contenido: str) -> None:
+def enviar_discord_webhook(url: str, contenido: str) -> None:
     req = urllib.request.Request(
-        webhook_url,
-        data=json.dumps({"content": contenido[:2000]}).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
+        url, data=json.dumps({"content": contenido[:2000]}).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST",
     )
     try:
         with urllib.request.urlopen(req, timeout=10):
             pass
     except urllib.error.URLError as exc:
-        print(f"[Discord] Error webhook: {exc}")
+        print(f"[Discord] {exc}")
 
 
 def loop_telegram_polling(bot: BotOrtografia, token: str, stop_event: threading.Event) -> None:
     base = f"https://api.telegram.org/bot{token}"
     offset = 0
-    print("[Telegram] Polling iniciado.")
     while not stop_event.is_set():
-        url = f"{base}/getUpdates?timeout=20&offset={offset}"
         try:
-            with urllib.request.urlopen(url, timeout=30) as resp:
+            with urllib.request.urlopen(f"{base}/getUpdates?timeout=20&offset={offset}", timeout=30) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             for upd in data.get("result", []):
-                offset = upd["update_id"] + 1
+                if isinstance(upd.get("update_id"), int):
+                    offset = upd["update_id"] + 1
                 msg = upd.get("message") or {}
                 chat_id = (msg.get("chat") or {}).get("id")
                 texto = msg.get("text")
-                if not chat_id or not texto:
+                if not chat_id or not isinstance(texto, str) or not texto.strip():
                     continue
-
                 if texto.startswith("/stats"):
-                    respuesta = json.dumps(bot.db.stats, ensure_ascii=False, indent=2)
-                elif texto.startswith("/add "):
-                    cuerpo = texto[5:].strip()
-                    if "=" in cuerpo:
-                        mal, bien = [p.strip() for p in cuerpo.split("=", 1)]
-                        with bot.db.lock:
-                            bot.db.directas[mal.lower()] = bien
-                            bot.db.stats["reglas_agregadas"] += 1
-                            bot.db._guardar_locked()
-                        respuesta = f"Regla agregada: {mal.lower()} -> {bien}"
-                    else:
-                        respuesta = "Usa: /add mal=bien"
-                elif texto.startswith("/start"):
-                    respuesta = "Envía un texto para corregir. Comandos: /stats, /add mal=bien"
+                    with bot.db.lock:
+                        resp_txt = json.dumps(bot.db.stats, ensure_ascii=False, indent=2)
+                elif texto.startswith("/add ") and "=" in texto[5:]:
+                    mal, bien = [p.strip() for p in texto[5:].split("=", 1)]
+                    with bot.db.lock:
+                        bot.db.directas[mal.lower()] = bien
+                        bot.db.stats["reglas_agregadas"] += 1
+                        bot.db._guardar_locked()
+                    resp_txt = f"OK: {mal.lower()} -> {bien}"
                 else:
                     corr, cambios = bot.corregir_texto(texto, canal="telegram")
-                    respuesta = corr if not cambios else f"{corr}\nCambios: " + ", ".join(
-                        f"{c.original}->{c.corregida}" for c in cambios
-                    )
-
-                payload = json.dumps({"chat_id": chat_id, "text": respuesta}).encode("utf-8")
+                    resp_txt = corr if not cambios else f"{corr}\n" + ", ".join(f"{c.original}->{c.corregida}" for c in cambios)
                 req = urllib.request.Request(
                     f"{base}/sendMessage",
-                    data=payload,
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
+                    data=json.dumps({"chat_id": chat_id, "text": resp_txt}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"}, method="POST",
                 )
                 with urllib.request.urlopen(req, timeout=10):
                     pass
-        except Exception as exc:
-            if not stop_event.is_set():
-                print(f"[Telegram] Reintentando: {exc}")
+        except Exception:
             stop_event.wait(3)
 
 
 def repl(bot: BotOrtografia) -> None:
-    print("REPL listo. Comandos: /ayuda, /add mal=bien, /vocab pal, /diff, /undo, /stats, /srt e s, /salir")
+    print("REPL listo (/add mal=bien, /vocab pal, /diff, /undo, /stats, /srt e s, /salir)")
     while True:
         try:
             linea = input("> ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nChao.")
             break
         if not linea:
             continue
         low = linea.lower()
         if low in {"/salir", "salir", "exit"}:
-            print("Chao.")
             break
-        if low == "/ayuda":
-            print("/add mal=bien | /vocab palabra | /diff | /undo | /stats | /srt entrada salida | /salir")
-            continue
         if low == "/stats":
-            print(json.dumps(bot.db.stats, ensure_ascii=False, indent=2))
+            with bot.db.lock:
+                print(json.dumps(bot.db.stats, ensure_ascii=False, indent=2))
             continue
         if low == "/diff":
-            if bot.db.historial:
-                h = bot.db.historial[-1]
-                print(bot.generar_diff(h.original, h.corregida) or "Sin diferencias.")
-            else:
-                print("Sin historial.")
+            with bot.db.lock:
+                h = bot.db.historial[-1] if bot.db.historial else None
+            print(bot.generar_diff(h.original, h.corregida) if h else "Sin historial.")
             continue
         if low == "/undo":
             prev = bot.deshacer_ultimo()
             print(f"Eliminado: {prev.original}" if prev else "Historial vacío.")
             continue
-        if linea.startswith("/add "):
-            cuerpo = linea[5:].strip()
-            if "=" in cuerpo:
-                mal, bien = [p.strip() for p in cuerpo.split("=", 1)]
-                with bot.db.lock:
-                    bot.db.directas[mal.lower()] = bien
-                    bot.db.stats["reglas_agregadas"] += 1
-                    bot.db._guardar_locked()
-                print(f"OK: {mal.lower()} -> {bien}")
+        if linea.startswith("/add ") and "=" in linea[5:]:
+            mal, bien = [p.strip() for p in linea[5:].split("=", 1)]
+            with bot.db.lock:
+                bot.db.directas[mal.lower()] = bien
+                bot.db.stats["reglas_agregadas"] += 1
+                bot.db._guardar_locked()
+            print(f"OK: {mal.lower()} -> {bien}")
             continue
         if linea.startswith("/vocab "):
             pal = linea[7:].strip().lower()
@@ -667,41 +572,34 @@ def repl(bot: BotOrtografia) -> None:
                     bot.db._guardar_locked()
                 print(f"OK vocab: {pal}")
             continue
-        if linea.startswith("/srt "):
-            partes = linea.split()
-            if len(partes) == 3:
-                n = bot.procesar_archivo_srt(partes[1], partes[2])
-                print(f"SRT listo ({n} cambios).")
+        if linea.startswith("/srt ") and len(linea.split()) == 3:
+            _, e, s = linea.split()
+            print(f"SRT listo ({bot.procesar_archivo_srt(e, s)} cambios).")
             continue
-
         corr, cambios = bot.corregir_texto(linea, canal="cli")
-        print(f"Corregido: {corr}")
+        print("Corregido:", corr)
         if cambios:
             print("Cambios  :", ", ".join(f"{c.original}->{c.corregida} ({c.motivo})" for c in cambios))
 
 
 def main(argv: Optional[Iterable[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Suite completa de ortografía en español.")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--db", default=DEFAULT_DB_PATH)
     parser.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", "8080")))
     parser.add_argument("--sin-web", action="store_true")
-    parser.add_argument("--exportar-web", metavar="CARPETA", help="Exporta index.html y rules.json.")
-    parser.add_argument("--texto", help="Corrige un texto y sale.")
+    parser.add_argument("--exportar-web", metavar="CARPETA")
+    parser.add_argument("--texto")
     parser.add_argument("--srt", nargs=2, metavar=("ENTRADA", "SALIDA"))
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     bot = BotOrtografia(BaseConocimiento(args.db))
-
     if args.exportar_web:
         exportar_sitio_estatico(bot, args.exportar_web)
         print(f"Exportado en {args.exportar_web}/")
         return 0
-
     if args.srt:
-        n = bot.procesar_archivo_srt(args.srt[0], args.srt[1])
-        print(f"SRT listo ({n} cambios) -> {args.srt[1]}")
+        print(f"SRT listo ({bot.procesar_archivo_srt(args.srt[0], args.srt[1])} cambios).")
         return 0
-
     if args.texto is not None:
         corr, cambios = bot.corregir_texto(args.texto, canal="cli")
         print(corr)
@@ -711,20 +609,18 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
 
     stop_event = threading.Event()
     servidor: Optional[ThreadingHTTPServer] = None
-
     if not args.sin_web:
         servidor = ThreadingHTTPServer(("127.0.0.1", args.puerto), crear_manejador_web(bot))
         threading.Thread(target=servidor.serve_forever, daemon=True).start()
         print(f"[Web] http://127.0.0.1:{args.puerto}/")
-
-    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    if tg_token:
-        threading.Thread(target=loop_telegram_polling, args=(bot, tg_token, stop_event), daemon=True).start()
-
-    dc_webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
-    if dc_webhook:
-        enviar_discord_webhook(dc_webhook, "Suite de ortografía iniciada.")
-
+    if os.environ.get("TELEGRAM_BOT_TOKEN", "").strip():
+        threading.Thread(
+            target=loop_telegram_polling,
+            args=(bot, os.environ["TELEGRAM_BOT_TOKEN"].strip(), stop_event),
+            daemon=True,
+        ).start()
+    if os.environ.get("DISCORD_WEBHOOK_URL", "").strip():
+        enviar_discord_webhook(os.environ["DISCORD_WEBHOOK_URL"].strip(), "Suite online.")
     try:
         repl(bot)
     finally:
