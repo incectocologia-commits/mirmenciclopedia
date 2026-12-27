@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insecgle — Buscador de Incectopedia</title>
+  <title>Insecgle — Gabinete Mundial de Artrópodos</title>
   <style>
     :root {
       --bg: #FAF7F2;
@@ -59,7 +59,6 @@
       margin-bottom: 16px;
       padding-bottom: 14px;
       border-bottom: 1px dashed var(--accent);
-      position: relative;
     }
     .sello {
       display: inline-block;
@@ -85,7 +84,6 @@
       border: 2px solid var(--accent);
       border-radius: 999px;
       padding: 6px 8px 6px 16px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
     .search-box input {
       flex: 1;
@@ -109,9 +107,7 @@
       align-items: center;
       gap: 6px;
       font-size: 0.9rem;
-      transition: transform 0.1s ease, background 0.15s ease;
     }
-    button:active { transform: scale(0.97); }
     button.primary, button.active { background: var(--accent); color: var(--bg); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
@@ -163,7 +159,8 @@
       flex-shrink: 0;
     }
     .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
-    .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
+    .result-vulgar { font-size: 0.9rem; opacity: 0.88; }
+    .result-zona { font-size: 0.82rem; color: var(--accent-dark); margin-top: 2px; }
     .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
     .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
     .cola-box {
@@ -187,7 +184,7 @@
       border: 1px solid var(--line);
     }
     dialog {
-      max-width: 520px;
+      max-width: 540px;
       width: calc(100% - 24px);
       background: var(--paper);
       color: var(--ink);
@@ -209,20 +206,20 @@
       border: 2px solid var(--accent);
       margin-top: 10px;
     }
-    .modal-grid { display: grid; gap: 8px; margin: 12px 0; font-size: 0.94rem; }
+    .modal-grid { display: grid; gap: 7px; margin: 12px 0; font-size: 0.93rem; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
-      <div class="sello">Gabinete · Clase Incecta</div>
+      <div class="sello">Gabinete Mundial · Incecta, Arácnidos, Escorpiones y Chanchos</div>
       <h1>Insecgle</h1>
-      <div class="sub">No te busca la vida, te busca el incecto (solo Incecta)</div>
-      <p id="fuente">Mando manual activo: base local + bot de fotos en espera</p>
+      <div class="sub">No te busca la vida, te busca el incecto o bicho de campo</div>
+      <p id="fuente">Mando manual activo: bots mundiales en espera</p>
     </header>
 
     <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Nombre vulgar, científico, incecto o especie a investigar..." autocomplete="off">
+      <input id="q" type="search" placeholder="Incecto, araña, escorpión, chancho de tierra o especie mundial..." autocomplete="off">
       <button class="primary" type="submit">Buscar</button>
     </form>
 
@@ -251,14 +248,14 @@
     <div class="actions">
       <button id="btn-mas" type="button">Mostrar más</button>
       <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
-      <button id="btn-bot-fotos" type="button">Bot de fotos (ordenar)</button>
-      <button id="btn-investigar" type="button">Ordenar investigación</button>
+      <button id="btn-bot-fotos" type="button">Bot de fotos mundial</button>
+      <button id="btn-investigar" type="button">Investigar mundial</button>
       <button id="btn-reset" type="button">Restablecer</button>
     </div>
 
     <section class="cola-box" id="cola-box" aria-live="polite">
       <div class="cola-head">
-        <span class="result-sub">Borrador investigado (listo para datos/*.json)</span>
+        <span class="result-sub">Borrador mundial (listo para datos/*.json)</span>
         <button id="btn-copiar-json" type="button">Copiar JSON</button>
       </div>
       <pre id="cola-json"></pre>
@@ -271,14 +268,16 @@
       <button id="m-cerrar" type="button">Cerrar</button>
     </div>
     <div class="result-sub" id="m-tipo"></div>
-    <img id="m-foto" class="modal-foto" alt="Fotografía del incecto">
+    <img id="m-foto" class="modal-foto" alt="Fotografía del ejemplar">
     <div class="modal-grid">
       <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
-      <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
-      <div><strong>Dónde vive:</strong> <span id="m-habitat"></span></div>
+      <div><strong>Zona de Chile / Mundo:</strong> <span id="m-zona"></span></div>
+      <div><strong>Microhábitat:</strong> <span id="m-habitat"></span></div>
+      <div><strong>Temporada:</strong> <span id="m-temporada"></span></div>
       <div><strong>Dieta:</strong> <span id="m-dieta"></span></div>
       <div><strong>Actividad:</strong> <span id="m-actividad"></span></div>
       <div><strong>Conducta:</strong> <span id="m-conducta"></span></div>
+      <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
       <div id="m-nota"></div>
     </div>
     <button id="m-modo" type="button">Modo: Serio</button>
@@ -292,9 +291,13 @@
       { tipo: "Mariposas y polillas", archivo: "./datos/lepidopteros.json" },
       { tipo: "Chinches y pulgones", archivo: "./datos/hemipteros.json" },
       { tipo: "Moscas y zancudos", archivo: "./datos/dipteros.json" },
+      { tipo: "Cucarachas", archivo: "./datos/blattodeos.json" },
       { tipo: "Saltamontes y grillos", archivo: "./datos/ortopteros.json" },
       { tipo: "Avispas y abejas", archivo: "./datos/himenopteros.json" },
-      { tipo: "Libélulas", archivo: "./datos/odonatos.json" }
+      { tipo: "Libélulas", archivo: "./datos/odonatos.json" },
+      { tipo: "Arácnidos", archivo: "./datos/aracnidos.json" },
+      { tipo: "Escorpiones", archivo: "./datos/escorpiones.json" },
+      { tipo: "Chanchos de tierra", archivo: "./datos/chanchos.json" }
     ];
 
     const CHIPS = [
@@ -305,60 +308,230 @@
       "Mariposas y polillas",
       "Chinches y pulgones",
       "Moscas y zancudos",
+      "Cucarachas",
       "Saltamontes y grillos",
       "Avispas y abejas",
-      "Libélulas"
+      "Libélulas",
+      "Arácnidos",
+      "Escorpiones",
+      "Chanchos de tierra"
     ];
 
-    const BATCH = 6;
+    const BATCH = 13;
 
     const INTENCIONES = [
       { clave: /nocturn|noche/i, filtro: (x) => x._blob.includes("nocturn"), etiqueta: "actividad nocturna" },
-      { clave: /cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("matorral") || x._blob.includes("nativ"), etiqueta: "hábitat nativo de campo" }
+      { clave: /maule|sur|centro|norte|costa|cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("maule") || x._blob.includes("sur") || x._blob.includes("centro"), etiqueta: "distribución en Chile" }
     ];
 
     const BASE = [
       {
         tipo: "Hormigas",
-        subgrupo: "Formicinae",
+        subgrupo: "Insecta · Formicidae",
         nombre: "Camponotus chilensis",
         comun: "Hormiga carpintera negra",
+        zonaChile: "Zona Central y Sur de Chile (Maule frecuente)",
         foto: "./img/camponotus_chilensis.jpg",
         fuente: "Base local (verificada)",
-        habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
+        habitat: "Matorrales, troncos y bajo rocas.",
+        temporada: "Primavera a otoño.",
         dieta: "Mielada, néctar y presas pequeñas.",
         actividad: "Diurna y crepuscular.",
         conducta: "Defensa con mordida y ácido fórmico.",
-        nota: "Hormiga carpintera nativa de gran tamaño.",
-        meme: "La jefa del cerro."
-      },
-      {
-        tipo: "Hormigas",
-        subgrupo: "Myrmicinae",
-        nombre: "Solenopsis gayi",
-        comun: "Hormiga de fuego chilena",
-        foto: "./img/solenopsis_gayi.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Suelos pedregosos y matorral seco.",
-        dieta: "Omnívora.",
-        actividad: "Diurna en días templados.",
-        conducta: "Reclutamiento rápido y aguijón.",
-        nota: "Nativa defensiva.",
-        meme: "Cero paciencia si le mueves la piedra."
+        nota: "Incecto nativo de gran tamaño.",
+        meme: "La jefa de las piedras del Maule."
       },
       {
         tipo: "Mantis",
-        subgrupo: "Mantodea · Mantidae",
+        subgrupo: "Insecta · Mantodea",
         nombre: "Coptopteryx gayi",
         comun: "Mantis chilena",
+        zonaChile: "Zona Central y Sur de Chile",
         foto: "./img/coptopteryx_gayi.jpg",
         fuente: "Base local (verificada)",
-        habitat: "Arbustos, matorrales, zarzas y huertos.",
+        habitat: "Arbustos, zarzas y huertos.",
+        temporada: "Verano a inicios de otoño.",
         dieta: "Insectívora por emboscada.",
         actividad: "Diurna y crepuscular.",
         conducta: "Camuflaje y captura con patas raptoras.",
-        nota: "Mantis nativa clásica de zona central y sur.",
+        nota: "Incecto depredador nativo.",
         meme: "Francotiradora del matorral."
+      },
+      {
+        tipo: "Escarabajos",
+        subgrupo: "Insecta · Coleoptera",
+        nombre: "Cheloderus childreni",
+        comun: "Madre de la culebra",
+        zonaChile: "Centro-Sur y Sur de Chile",
+        foto: "./img/cheloderus_childreni.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Bosques templados y madera caída.",
+        temporada: "Primavera y verano.",
+        dieta: "Larvas xilófagas.",
+        actividad: "Diurna.",
+        conducta: "Vuelo zumbador y defensa mandibular.",
+        nota: "Incecto de bosque nativo.",
+        meme: "Tanque blindado con antenas."
+      },
+      {
+        tipo: "Mariposas y polillas",
+        subgrupo: "Insecta · Lepidoptera",
+        nombre: "Vanessa carye",
+        comun: "Mariposa colorada",
+        zonaChile: "Todo Chile y América",
+        foto: "./img/vanessa_carye.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Praderas, caminos y cerros.",
+        temporada: "Primavera a otoño.",
+        dieta: "Néctar en adultas.",
+        actividad: "Diurna.",
+        conducta: "Migradora y de vuelo rápido.",
+        nota: "Incecto migrador muy común.",
+        meme: "Turista oficial del país."
+      },
+      {
+        tipo: "Chinches y pulgones",
+        subgrupo: "Insecta · Hemiptera",
+        nombre: "Acledra kinbergi",
+        comun: "Chinche de campo nativa",
+        zonaChile: "Norte Chico, Centro y Sur de Chile",
+        foto: "./img/acledra_kinbergi.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Hierbas y matorral bajo.",
+        temporada: "Primavera a verano.",
+        dieta: "Savia vegetal.",
+        actividad: "Diurna.",
+        conducta: "Olor defensivo.",
+        nota: "Incecto fitófago.",
+        meme: "Arma química de bolsillo."
+      },
+      {
+        tipo: "Moscas y zancudos",
+        subgrupo: "Insecta · Diptera",
+        nombre: "Allograpta hortensis",
+        comun: "Mosca de las flores",
+        zonaChile: "Centro y Sur de Chile",
+        foto: "./img/allograpta_hortensis.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Flores y huertos.",
+        temporada: "Primavera a otoño.",
+        dieta: "Polen y néctar; larvas depredadoras.",
+        actividad: "Diurna.",
+        conducta: "Vuelo suspendido.",
+        nota: "Incecto polinizador y controlador.",
+        meme: "Dron de los pulgones."
+      },
+      {
+        tipo: "Cucarachas",
+        subgrupo: "Insecta · Blattodea",
+        nombre: "Periplaneta americana",
+        comun: "Cucaracha común",
+        zonaChile: "Zonas urbanas y cálidas (mundial)",
+        foto: "./img/periplaneta_americana.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Grietas, bodegas y ductos.",
+        temporada: "Todo el año en interiores.",
+        dieta: "Omnívora.",
+        actividad: "Nocturna.",
+        conducta: "Huida rápida ante la luz.",
+        nota: "Incecto sinantrópico.",
+        meme: "Sobreviviente del apagón."
+      },
+      {
+        tipo: "Saltamontes y grillos",
+        subgrupo: "Insecta · Orthoptera",
+        nombre: "Schistocerca americana",
+        comun: "Langosta / saltamontes grande",
+        zonaChile: "Valles cálidos y América",
+        foto: "./img/schistocerca_americana.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Pastizales y matorrales.",
+        temporada: "Verano y otoño.",
+        dieta: "Herbívora.",
+        actividad: "Diurna.",
+        conducta: "Salto largo.",
+        nota: "Incecto saltador.",
+        meme: "Resorte con alas."
+      },
+      {
+        tipo: "Avispas y abejas",
+        subgrupo: "Insecta · Hymenoptera",
+        nombre: "Bombus dahlbomii",
+        comun: "Moscardón colorado",
+        zonaChile: "Centro-Sur y Sur de Chile",
+        foto: "./img/bombus_dahlbomii.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Bosques y praderas floridas.",
+        temporada: "Primavera y verano.",
+        dieta: "Néctar y polen.",
+        actividad: "Diurna.",
+        conducta: "Polinizador nativo en conservación.",
+        nota: "Incecto protegido: observar sin capturar.",
+        meme: "Peluchón gigante del sur."
+      },
+      {
+        tipo: "Libélulas",
+        subgrupo: "Insecta · Odonata",
+        nombre: "Rhionaeschna variegata",
+        comun: "Libélula común de Chile",
+        zonaChile: "Centro y Sur de Chile",
+        foto: "./img/rhionaeschna_variegata.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Lagunas, esteros y ríos.",
+        temporada: "Primavera a verano.",
+        dieta: "Depredadora aérea.",
+        actividad: "Diurna.",
+        conducta: "Patrullaje sobre agua.",
+        nota: "Incecto acuático en fase larval.",
+        meme: "Caza aérea de zancudos."
+      },
+      {
+        tipo: "Arácnidos",
+        subgrupo: "Arachnida · Araneae",
+        nombre: "Argiope argentata",
+        comun: "Araña plateada de jardín",
+        zonaChile: "América (norte y centro de Chile)",
+        foto: "./img/argiope_argentata.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Arbustos y telarañas orbiculares.",
+        temporada: "Verano y otoño.",
+        dieta: "Incectos voladores.",
+        actividad: "Diurna y crepuscular.",
+        conducta: "Teje estabilimento en zigzag.",
+        nota: "Arácnido (8 patas).",
+        meme: "Arquitecta con costura plateada."
+      },
+      {
+        tipo: "Escorpiones",
+        subgrupo: "Arachnida · Scorpiones",
+        nombre: "Bothriurus chilensis",
+        comun: "Escorpión nativo de Chile",
+        zonaChile: "Zona Central y Sur de Chile",
+        foto: "./img/bothriurus_chilensis.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Bajo rocas, pircas y troncos.",
+        temporada: "Primavera a otoño.",
+        dieta: "Incectos y artrópodos pequeños.",
+        actividad: "Nocturna.",
+        conducta: "Defensa con pinzas y aguijón.",
+        nota: "Arácnido escorpiónido.",
+        meme: "Pinzas bajo la piedra."
+      },
+      {
+        tipo: "Chanchos de tierra",
+        subgrupo: "Crustacea · Isopoda",
+        nombre: "Armadillidium vulgare",
+        comun: "Chancho de tierra bolita",
+        zonaChile: "Mundial (introducido en jardines y cerros de Chile)",
+        foto: "./img/armadillidium_vulgare.jpg",
+        fuente: "Base local (verificada)",
+        habitat: "Hojarasca húmeda, maceteros y bajo piedras.",
+        temporada: "Todo el año en humedad.",
+        dieta: "Materia orgánica en descomposición.",
+        actividad: "Nocturna y crepuscular.",
+        conducta: "Se enrolla en esfera al sentirse amenazado.",
+        nota: "Crustáceo isópodo terrestre (incluido en el gabinete).",
+        meme: "Bolita blindada de macetero."
       }
     ];
 
@@ -388,11 +561,13 @@
     const mTipo = document.getElementById("m-tipo");
     const mFoto = document.getElementById("m-foto");
     const mVulgar = document.getElementById("m-vulgar");
-    const mFuente = document.getElementById("m-fuente");
+    const mZona = document.getElementById("m-zona");
     const mHabitat = document.getElementById("m-habitat");
+    const mTemporada = document.getElementById("m-temporada");
     const mDieta = document.getElementById("m-dieta");
     const mActividad = document.getElementById("m-actividad");
     const mConducta = document.getElementById("m-conducta");
+    const mFuente = document.getElementById("m-fuente");
     const mNota = document.getElementById("m-nota");
     const mModo = document.getElementById("m-modo");
     const mCerrar = document.getElementById("m-cerrar");
@@ -416,38 +591,46 @@
 
     function normalizarTipo(raw = "", defecto = "Incecta") {
       const t = limpiarTexto(raw);
+      if (t.includes("escorpion") || t.includes("scorpion") || t.includes("bothriur")) return "Escorpiones";
+      if (t.includes("aracnid") || t.includes("arachn") || t.includes("aran") || t.includes("argiop")) return "Arácnidos";
+      if (t.includes("chancho") || t.includes("armadillidi") || t.includes("isopod") || t.includes("crustac")) return "Chanchos de tierra";
       if (t.includes("mantis") || t.includes("mantodea")) return "Mantis";
       if (t.includes("hormig") || t.includes("formicid")) return "Hormigas";
       if (t.includes("escarabaj") || t.includes("coleopter")) return "Escarabajos";
       if (t.includes("maripos") || t.includes("polill") || t.includes("lepidopter")) return "Mariposas y polillas";
       if (t.includes("chinch") || t.includes("pulgon") || t.includes("hemipter")) return "Chinches y pulgones";
       if (t.includes("mosc") || t.includes("zancud") || t.includes("dipter")) return "Moscas y zancudos";
+      if (t.includes("cucarach") || t.includes("blattod") || t.includes("periplanet")) return "Cucarachas";
       if (t.includes("saltamont") || t.includes("grill") || t.includes("ortopter")) return "Saltamontes y grillos";
       if (t.includes("avisp") || t.includes("abej") || t.includes("himenopter")) return "Avispas y abejas";
       if (t.includes("libelul") || t.includes("odonat")) return "Libélulas";
       return raw || defecto;
     }
 
-    function esIncectoValido(item) {
-      if (!item || !item.nombre) return false;
-      const n = limpiarTexto(item.nombre);
-      return !/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(n);
+    function taxonIdMundial(tipoActual, textoConsulta = "") {
+      const combo = `${tipoActual} ${textoConsulta}`;
+      const t = limpiarTexto(combo);
+      if (t.includes("escorpion") || t.includes("aracnid") || t.includes("aran")) return "&taxon_id=47118";
+      if (t.includes("chancho") || t.includes("armadillidi") || t.includes("isopod")) return "&taxon_id=47119";
+      return "&taxon_id=47158";
     }
 
     function indexar(lista, fuenteDefecto = "Esclavo local") {
       const vistos = new Set(indice.map((x) => limpiarTexto(x.nombre)));
       for (const item of lista) {
-        if (!esIncectoValido(item)) continue;
+        if (!item || !item.nombre) continue;
         const key = limpiarTexto(item.nombre);
         if (vistos.has(key)) continue;
         vistos.add(key);
         const tipo = normalizarTipo(item.tipo, "Incecta");
         const comun = item.comun || item.vulgar || "";
         const foto = item.foto || item.imagen || "";
+        const zonaChile = item.zonaChile || "Distribución mundial / por confirmar en Chile";
+        const temporada = item.temporada || "Variable según clima";
         const blob = limpiarTexto(
-          `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${item.habitat || ""} ${item.actividad || ""} ${item.nota || ""}`
+          `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${zonaChile} ${item.habitat || ""} ${temporada} ${item.actividad || ""} ${item.nota || ""}`
         );
-        indice.push({ ...item, tipo, comun, foto, fuente: item.fuente || fuenteDefecto, _blob: blob });
+        indice.push({ ...item, tipo, comun, foto, zonaChile, temporada, fuente: item.fuente || fuenteDefecto, _blob: blob });
       }
     }
 
@@ -483,83 +666,81 @@
       }
     }
 
-    async function botImagenesPorOrden() {
-      const objetivos = (matches.length ? matches : indice).filter(esIncectoValido).slice(0, 6);
+    async function botImagenesMundial() {
+      const objetivos = (matches.length ? matches : indice).slice(0, 12);
       if (!objetivos.length) return;
       btnBotFotos.disabled = true;
       btnBotFotos.textContent = "Bot buscando fotos...";
       let actualizadas = 0;
       try {
         for (const item of objetivos) {
-          const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=1&q=${encodeURIComponent(item.nombre)}`;
+          const filtroTaxon = taxonIdMundial(item.tipo, item.nombre);
+          const url = `https://api.inaturalist.org/v1/taxa?rank=species&per_page=1${filtroTaxon}&q=${encodeURIComponent(item.nombre)}`;
           const res = await fetch(url);
           if (!res.ok) continue;
           const data = await res.json();
           const taxon = data.results && data.results[0];
           const fotoUrl = taxon && taxon.default_photo && taxon.default_photo.medium_url;
-          if (fotoUrl && esIncectoValido({ nombre: taxon.name })) {
+          if (fotoUrl) {
             item.foto = fotoUrl;
             actualizadas += 1;
           }
         }
         ejecutarBusqueda();
-        fuenteEl.textContent = `Bot de fotos listo: ${actualizadas} ficha(s) de incecto actualizadas.`;
+        fuenteEl.textContent = `Bot mundial listo: ${actualizadas} foto(s) actualizadas.`;
       } catch (_) {
-        fuenteEl.textContent = "Bot de fotos sin conexión al radar externo.";
+        fuenteEl.textContent = "Bot de fotos sin conexión al radar mundial.";
       } finally {
         btnBotFotos.disabled = false;
-        btnBotFotos.textContent = "Bot de fotos (ordenar)";
+        btnBotFotos.textContent = "Bot de fotos mundial";
       }
     }
 
-    async function ordenarInvestigacion(especieTexto) {
-      const consulta = limpiarTexto(especieTexto);
-      if (!consulta) {
-        fuenteEl.textContent = "Escribe un incecto antes de ordenar.";
+    async function investigarMundial(especieTexto) {
+      const texto = especieTexto.trim();
+      if (!texto) {
+        fuenteEl.textContent = "Escribe un incecto, arácnido, escorpión o chancho de tierra.";
         qInput.focus();
-        return;
-      }
-      if (/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(consulta)) {
-        fuenteEl.textContent = "Orden rechazada: solo Incecta.";
         return;
       }
       btnInvestigar.disabled = true;
       btnInvestigar.textContent = "Investigando...";
       try {
-        const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=3&q=${encodeURIComponent(especieTexto.trim())}`;
+        const filtroTaxon = taxonIdMundial(chipActivo, texto);
+        const url = `https://api.inaturalist.org/v1/taxa?rank=species&per_page=4${filtroTaxon}&q=${encodeURIComponent(texto)}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("HTTP");
         const data = await res.json();
-        const candidatos = (data.results || [])
-          .map((t) => ({
-            tipo: normalizarTipo(t.iconic_taxon_name, "Incecta"),
-            subgrupo: t.iconic_taxon_name || "Incecta",
-            nombre: t.name,
-            comun: t.preferred_common_name || "",
-            foto: (t.default_photo && t.default_photo.medium_url) || "",
-            fuente: "Borrador iNaturalist (por verificar)",
-            habitat: "Verificar distribución local en campo.",
-            dieta: "Completar según familia.",
-            actividad: "Completar según observación.",
-            conducta: "Completar tras revisar.",
-            nota: "Ficha investigada por orden manual.",
-            meme: "Borrador recién salido del radar."
-          }))
-          .filter(esIncectoValido);
+        const candidatos = (data.results || []).map((t) => ({
+          tipo: normalizarTipo(`${t.iconic_taxon_name || ""} ${chipActivo} ${texto}`, "Incecta"),
+          subgrupo: t.iconic_taxon_name || "Arthropoda",
+          nombre: t.name,
+          comun: t.preferred_common_name || "",
+          zonaChile: "Registro mundial (iNaturalist) — verificar presencia en Chile.",
+          foto: (t.default_photo && t.default_photo.medium_url) || "",
+          fuente: "Borrador mundial iNaturalist",
+          habitat: "Verificar microhábitat en campo.",
+          temporada: "Completar según observación.",
+          dieta: "Completar según grupo.",
+          actividad: "Completar según observación.",
+          conducta: "Completar tras revisar.",
+          nota: "Investigación mundial manual.",
+          meme: "Ficha traída de todo el planeta."
+        }));
 
         borradorInvestigado = candidatos;
         colaJsonEl.textContent = JSON.stringify(candidatos, null, 2);
         colaBox.classList.toggle("visible", candidatos.length > 0);
-        indexar(candidatos, "Borrador iNaturalist (por verificar)");
+        indexar(candidatos, "Borrador mundial iNaturalist");
         ejecutarBusqueda();
         fuenteEl.textContent = candidatos.length
-          ? `Orden cumplida: ${candidatos.length} borrador(es) listos.`
-          : `Sin coincidencias de incecto para "${especieTexto.trim()}".`;
+          ? `Investigación mundial lista: ${candidatos.length} ficha(s).`
+          : `Sin resultados mundiales para "${texto}".`;
       } catch (_) {
-        fuenteEl.textContent = "Sin conexión al radar externo.";
+        fuenteEl.textContent = "Sin conexión al radar mundial.";
       } finally {
         btnInvestigar.disabled = false;
-        btnInvestigar.textContent = "Ordenar investigación";
+        btnInvestigar.textContent = "Investigar mundial";
       }
     }
 
@@ -609,11 +790,13 @@
         mFoto.style.display = "none";
       }
       mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
-      mFuente.textContent = actual.fuente || "Catálogo";
+      mZona.textContent = actual.zonaChile || "Sin dato";
       mHabitat.textContent = actual.habitat || "Sin dato";
+      mTemporada.textContent = actual.temporada || "Sin dato";
       mDieta.textContent = actual.dieta || "Sin dato";
       mActividad.textContent = actual.actividad || "Sin dato";
       mConducta.textContent = actual.conducta || "Sin dato";
+      mFuente.textContent = actual.fuente || "Catálogo";
       mNota.textContent = modoMeme ? (actual.meme || actual.nota || "Sin meme") : (actual.nota || "Sin nota");
       mModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
     }
@@ -641,7 +824,7 @@
         const info = document.createElement("div");
         const sub = document.createElement("div");
         sub.className = "result-sub";
-        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.fuente}`;
+        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.temporada}`;
 
         const h2 = document.createElement("h2");
         h2.className = "result-title";
@@ -654,6 +837,10 @@
           vulgar.textContent = item.comun;
           info.appendChild(vulgar);
         }
+        const zona = document.createElement("div");
+        zona.className = "result-zona";
+        zona.textContent = `Zona: ${item.zonaChile}`;
+        info.appendChild(zona);
 
         left.appendChild(info);
 
@@ -693,8 +880,8 @@
 
       const pistas = reglasActivas.map((r) => r.etiqueta);
       resumenEl.textContent = textoCrudo || pistas.length
-        ? `Resumen local: ${matches.length} coincidencia(s) de incecto${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
-        : `Índice activo: ${matches.length} incectos listos en ${chipActivo}.`;
+        ? `Resumen local: ${matches.length} coincidencia(s)${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
+        : `Índice activo: ${matches.length} fichas en ${chipActivo}.`;
 
       resEl.textContent = "";
       cursor = 0;
@@ -741,8 +928,8 @@
       }
       if (btn === btnMas) renderLote();
       else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
-      else if (btn === btnBotFotos) botImagenesPorOrden();
-      else if (btn === btnInvestigar) ordenarInvestigacion(qInput.value);
+      else if (btn === btnBotFotos) botImagenesMundial();
+      else if (btn === btnInvestigar) investigarMundial(qInput.value);
       else if (btn === btnCopiarJson && borradorInvestigado.length) {
         navigator.clipboard?.writeText(JSON.stringify(borradorInvestigado, null, 2));
         btnCopiarJson.textContent = "Copiado";
