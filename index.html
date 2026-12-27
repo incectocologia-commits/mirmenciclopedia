@@ -94,6 +94,16 @@
       align-items: center;
       gap: 12px;
     }
+    .result-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .result-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      flex-shrink: 0;
+      background: var(--bg);
+    }
     .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
     .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
     .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
@@ -130,6 +140,15 @@
     dialog::backdrop { background: rgba(46, 36, 30, 0.55); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .modal-head h2 { margin: 0; font-style: italic; font-size: 1.2rem; }
+    .modal-foto {
+      display: none;
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      margin-top: 10px;
+    }
     .modal-grid { display: grid; gap: 8px; margin: 12px 0; font-size: 0.94rem; }
   </style>
 </head>
@@ -190,6 +209,7 @@
       <button id="m-cerrar" type="button">Cerrar</button>
     </div>
     <div class="result-sub" id="m-tipo"></div>
+    <img id="m-foto" class="modal-foto" alt="Fotografía de la especie">
     <div class="modal-grid">
       <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
       <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
@@ -243,6 +263,7 @@
         subgrupo: "Formicinae",
         nombre: "Camponotus chilensis",
         comun: "Hormiga carpintera negra",
+        foto: "./img/camponotus_chilensis.jpg",
         fuente: "Base local (verificada)",
         habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
         dieta: "Mielada, néctar y presas pequeñas.",
@@ -256,6 +277,7 @@
         subgrupo: "Myrmicinae",
         nombre: "Solenopsis gayi",
         comun: "Hormiga de fuego chilena",
+        foto: "./img/solenopsis_gayi.jpg",
         fuente: "Base local (verificada)",
         habitat: "Suelos pedregosos y matorral seco.",
         dieta: "Omnívora.",
@@ -269,6 +291,7 @@
         subgrupo: "Mantodea · Mantidae",
         nombre: "Coptopteryx gayi",
         comun: "Mantis chilena",
+        foto: "./img/coptopteryx_gayi.jpg",
         fuente: "Base local (verificada)",
         habitat: "Arbustos, matorrales, zarzas y huertos.",
         dieta: "Insectívora por emboscada.",
@@ -302,6 +325,7 @@
     const modal = document.getElementById("modal");
     const mTitulo = document.getElementById("m-titulo");
     const mTipo = document.getElementById("m-tipo");
+    const mFoto = document.getElementById("m-foto");
     const mVulgar = document.getElementById("m-vulgar");
     const mFuente = document.getElementById("m-fuente");
     const mHabitat = document.getElementById("m-habitat");
@@ -358,10 +382,11 @@
         vistos.add(key);
         const tipo = normalizarTipo(item.tipo, "Insecta");
         const comun = item.comun || item.vulgar || "";
+        const foto = item.foto || item.imagen || "";
         const blob = limpiarTexto(
           `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${item.habitat || ""} ${item.actividad || ""} ${item.nota || ""}`
         );
-        indice.push({ ...item, tipo, comun, fuente: item.fuente || fuenteDefecto, _blob: blob });
+        indice.push({ ...item, tipo, comun, foto, fuente: item.fuente || fuenteDefecto, _blob: blob });
       }
     }
 
@@ -421,6 +446,7 @@
             subgrupo: t.iconic_taxon_name || "Insecta",
             nombre: t.name,
             comun: t.preferred_common_name || "",
+            foto: (t.default_photo && t.default_photo.medium_url) || "",
             fuente: "Borrador iNaturalist (por verificar)",
             habitat: "Verificar distribución local en campo.",
             dieta: "Completar según familia.",
@@ -483,6 +509,15 @@
       if (!actual) return;
       mTitulo.textContent = actual.nombre;
       mTipo.textContent = actual.subgrupo ? `${actual.tipo} · ${actual.subgrupo}` : actual.tipo;
+      if (actual.foto) {
+        mFoto.src = actual.foto;
+        mFoto.alt = actual.comun ? `${actual.nombre} (${actual.comun})` : actual.nombre;
+        mFoto.style.display = "block";
+        mFoto.onerror = () => { mFoto.style.display = "none"; };
+      } else {
+        mFoto.removeAttribute("src");
+        mFoto.style.display = "none";
+      }
       mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
       mFuente.textContent = actual.fuente || "Catálogo";
       mHabitat.textContent = actual.habitat || "Sin dato";
@@ -499,6 +534,19 @@
       for (const item of lote) {
         const row = document.createElement("article");
         row.className = "result";
+
+        const left = document.createElement("div");
+        left.className = "result-left";
+
+        if (item.foto) {
+          const thumb = document.createElement("img");
+          thumb.className = "result-thumb";
+          thumb.src = item.foto;
+          thumb.alt = item.comun || item.nombre;
+          thumb.loading = "lazy";
+          thumb.onerror = () => thumb.remove();
+          left.appendChild(thumb);
+        }
 
         const info = document.createElement("div");
         const sub = document.createElement("div");
@@ -517,11 +565,13 @@
           info.appendChild(vulgar);
         }
 
+        left.appendChild(info);
+
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = "Mostrar información";
         btn.dataset.nombre = item.nombre;
-        row.append(info, btn);
+        row.append(left, btn);
         frag.appendChild(row);
       }
       resEl.appendChild(frag);
