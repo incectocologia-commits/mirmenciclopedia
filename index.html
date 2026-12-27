@@ -3,27 +3,80 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insecgle — Buscador de Insectopedia</title>
+  <title>Insecgle — Buscador de Incectopedia</title>
   <style>
     :root {
       --bg: #FAF7F2;
       --surface: #EDEAE2;
+      --paper: #F4EFE6;
       --accent: #6B4A35;
+      --accent-dark: #473022;
       --ink: #2E241E;
-      --line: rgba(107, 74, 53, 0.28);
+      --line: rgba(107, 74, 53, 0.32);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(107, 74, 53, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 88%, rgba(107, 74, 53, 0.09), transparent 40%),
+        repeating-linear-gradient(
+          0deg,
+          transparent 0,
+          transparent 31px,
+          rgba(107, 74, 53, 0.045) 31px,
+          rgba(107, 74, 53, 0.045) 32px
+        ),
+        var(--bg);
       color: var(--ink);
       font-family: Georgia, "Times New Roman", serif;
       line-height: 1.45;
     }
-    .wrap { max-width: 840px; margin: 0 auto; padding: 26px 16px 48px; }
-    .hero { text-align: center; margin-bottom: 16px; }
-    .hero h1 { margin: 0 0 4px; font-size: 2.1rem; letter-spacing: -0.02em; }
-    .hero .sub { margin: 0 0 4px; font-style: italic; font-size: 0.95rem; opacity: 0.85; }
+    .wrap {
+      max-width: 860px;
+      margin: 22px auto 48px;
+      padding: 26px 18px 36px;
+      background: var(--paper);
+      border: 2px solid var(--accent);
+      outline: 4px double var(--line);
+      outline-offset: -9px;
+      border-radius: 6px;
+      position: relative;
+      box-shadow: 0 10px 28px rgba(46, 36, 30, 0.1);
+    }
+    .wrap::before, .wrap::after {
+      content: "✦";
+      position: absolute;
+      top: 10px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      opacity: 0.7;
+    }
+    .wrap::before { left: 16px; }
+    .wrap::after { right: 16px; }
+    .hero {
+      text-align: center;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed var(--accent);
+      position: relative;
+    }
+    .sello {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+      border: 1px solid var(--accent);
+      padding: 2px 10px;
+      border-radius: 2px;
+      margin-bottom: 6px;
+      transform: rotate(-1.5deg);
+      background: rgba(237, 234, 226, 0.8);
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 2.2rem; letter-spacing: -0.02em; }
+    .hero .sub { margin: 0 0 6px; font-style: italic; font-size: 0.96rem; opacity: 0.88; }
     .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.82rem; }
     .search-box {
       display: flex;
@@ -32,6 +85,7 @@
       border: 2px solid var(--accent);
       border-radius: 999px;
       padding: 6px 8px 6px 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
     .search-box input {
       flex: 1;
@@ -55,7 +109,9 @@
       align-items: center;
       gap: 6px;
       font-size: 0.9rem;
+      transition: transform 0.1s ease, background 0.15s ease;
     }
+    button:active { transform: scale(0.97); }
     button.primary, button.active { background: var(--accent); color: var(--bg); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
@@ -76,14 +132,15 @@
     .resumen-ai {
       background: var(--surface);
       border: 1px solid var(--accent);
-      border-radius: 8px;
+      border-left: 5px double var(--accent);
+      border-radius: 4px 8px 8px 4px;
       padding: 10px 14px;
       margin-bottom: 10px;
       font-size: 0.92rem;
     }
     #meta { font-family: monospace; font-size: 0.8rem; color: var(--accent); margin-bottom: 10px; }
     .result {
-      background: var(--surface);
+      background: var(--bg);
       border: 1px solid var(--line);
       border-left: 4px solid var(--accent);
       border-radius: 4px;
@@ -96,13 +153,14 @@
     }
     .result-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .result-thumb {
-      width: 64px;
-      height: 64px;
+      width: 68px;
+      height: 68px;
       object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid var(--accent);
+      border-radius: 4px;
+      border: 2px solid var(--accent);
+      padding: 2px;
+      background: var(--surface);
       flex-shrink: 0;
-      background: var(--bg);
     }
     .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
     .result-vulgar { font-size: 0.9rem; opacity: 0.85; }
@@ -131,13 +189,15 @@
     dialog {
       max-width: 520px;
       width: calc(100% - 24px);
-      background: var(--bg);
+      background: var(--paper);
       color: var(--ink);
       border: 2px solid var(--accent);
+      outline: 3px double var(--line);
+      outline-offset: -6px;
       border-radius: 6px;
       padding: 18px;
     }
-    dialog::backdrop { background: rgba(46, 36, 30, 0.55); }
+    dialog::backdrop { background: rgba(46, 36, 30, 0.58); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .modal-head h2 { margin: 0; font-style: italic; font-size: 1.2rem; }
     .modal-foto {
@@ -145,8 +205,8 @@
       width: 100%;
       max-height: 240px;
       object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid var(--accent);
+      border-radius: 4px;
+      border: 2px solid var(--accent);
       margin-top: 10px;
     }
     .modal-grid { display: grid; gap: 8px; margin: 12px 0; font-size: 0.94rem; }
@@ -155,13 +215,14 @@
 <body>
   <div class="wrap">
     <header class="hero">
+      <div class="sello">Gabinete · Clase Incecta</div>
       <h1>Insecgle</h1>
-      <div class="sub">No te busca la vida, te busca el bicho (solo Insecta)</div>
-      <p id="fuente">Mando manual activo: solo base local cargada</p>
+      <div class="sub">No te busca la vida, te busca el incecto (solo Incecta)</div>
+      <p id="fuente">Mando manual activo: base local + bot de fotos en espera</p>
     </header>
 
     <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Nombre vulgar, científico, Generala o especie a investigar..." autocomplete="off">
+      <input id="q" type="search" placeholder="Nombre vulgar, científico, incecto o especie a investigar..." autocomplete="off">
       <button class="primary" type="submit">Buscar</button>
     </form>
 
@@ -190,6 +251,7 @@
     <div class="actions">
       <button id="btn-mas" type="button">Mostrar más</button>
       <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
+      <button id="btn-bot-fotos" type="button">Bot de fotos (ordenar)</button>
       <button id="btn-investigar" type="button">Ordenar investigación</button>
       <button id="btn-reset" type="button">Restablecer</button>
     </div>
@@ -209,7 +271,7 @@
       <button id="m-cerrar" type="button">Cerrar</button>
     </div>
     <div class="result-sub" id="m-tipo"></div>
-    <img id="m-foto" class="modal-foto" alt="Fotografía de la especie">
+    <img id="m-foto" class="modal-foto" alt="Fotografía del incecto">
     <div class="modal-grid">
       <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
       <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
@@ -245,14 +307,12 @@
       "Moscas y zancudos",
       "Saltamontes y grillos",
       "Avispas y abejas",
-      "Libélulas",
-      "Generala"
+      "Libélulas"
     ];
 
     const BATCH = 6;
 
     const INTENCIONES = [
-      { clave: /generala|reina|colonia/i, filtro: (x) => x._blob.includes("generala"), etiqueta: "colonias con Generala" },
       { clave: /nocturn|noche/i, filtro: (x) => x._blob.includes("nocturn"), etiqueta: "actividad nocturna" },
       { clave: /cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("matorral") || x._blob.includes("nativ"), etiqueta: "hábitat nativo de campo" }
     ];
@@ -267,10 +327,10 @@
         fuente: "Base local (verificada)",
         habitat: "Matorrales, bordes de bosque y bajo rocas (Chile).",
         dieta: "Mielada, néctar y presas pequeñas.",
-        actividad: "Diurna y crepuscular; colonia iniciada por una Generala.",
+        actividad: "Diurna y crepuscular.",
         conducta: "Defensa con mordida y ácido fórmico.",
         nota: "Hormiga carpintera nativa de gran tamaño.",
-        meme: "La Generala del cerro."
+        meme: "La jefa del cerro."
       },
       {
         tipo: "Hormigas",
@@ -316,6 +376,7 @@
     const resEl = document.getElementById("resultados");
     const btnMas = document.getElementById("btn-mas");
     const btnCargarEsclavos = document.getElementById("btn-cargar-esclavos");
+    const btnBotFotos = document.getElementById("btn-bot-fotos");
     const btnInvestigar = document.getElementById("btn-investigar");
     const btnReset = document.getElementById("btn-reset");
     const colaBox = document.getElementById("cola-box");
@@ -353,7 +414,7 @@
         .trim();
     }
 
-    function normalizarTipo(raw = "", defecto = "Insecta") {
+    function normalizarTipo(raw = "", defecto = "Incecta") {
       const t = limpiarTexto(raw);
       if (t.includes("mantis") || t.includes("mantodea")) return "Mantis";
       if (t.includes("hormig") || t.includes("formicid")) return "Hormigas";
@@ -367,7 +428,7 @@
       return raw || defecto;
     }
 
-    function esInsectoValido(item) {
+    function esIncectoValido(item) {
       if (!item || !item.nombre) return false;
       const n = limpiarTexto(item.nombre);
       return !/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(n);
@@ -376,11 +437,11 @@
     function indexar(lista, fuenteDefecto = "Esclavo local") {
       const vistos = new Set(indice.map((x) => limpiarTexto(x.nombre)));
       for (const item of lista) {
-        if (!esInsectoValido(item)) continue;
+        if (!esIncectoValido(item)) continue;
         const key = limpiarTexto(item.nombre);
         if (vistos.has(key)) continue;
         vistos.add(key);
-        const tipo = normalizarTipo(item.tipo, "Insecta");
+        const tipo = normalizarTipo(item.tipo, "Incecta");
         const comun = item.comun || item.vulgar || "";
         const foto = item.foto || item.imagen || "";
         const blob = limpiarTexto(
@@ -414,7 +475,7 @@
         for (const r of resultados) {
           if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
         }
-        fuenteEl.textContent = `Orden cumplida · Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length} especies`;
+        fuenteEl.textContent = `Orden cumplida · Secciones: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length}`;
         ejecutarBusqueda();
       } finally {
         btnCargarEsclavos.disabled = false;
@@ -422,15 +483,44 @@
       }
     }
 
+    async function botImagenesPorOrden() {
+      const objetivos = (matches.length ? matches : indice).filter(esIncectoValido).slice(0, 6);
+      if (!objetivos.length) return;
+      btnBotFotos.disabled = true;
+      btnBotFotos.textContent = "Bot buscando fotos...";
+      let actualizadas = 0;
+      try {
+        for (const item of objetivos) {
+          const url = `https://api.inaturalist.org/v1/taxa?taxon_id=47158&rank=species&per_page=1&q=${encodeURIComponent(item.nombre)}`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const taxon = data.results && data.results[0];
+          const fotoUrl = taxon && taxon.default_photo && taxon.default_photo.medium_url;
+          if (fotoUrl && esIncectoValido({ nombre: taxon.name })) {
+            item.foto = fotoUrl;
+            actualizadas += 1;
+          }
+        }
+        ejecutarBusqueda();
+        fuenteEl.textContent = `Bot de fotos listo: ${actualizadas} ficha(s) de incecto actualizadas.`;
+      } catch (_) {
+        fuenteEl.textContent = "Bot de fotos sin conexión al radar externo.";
+      } finally {
+        btnBotFotos.disabled = false;
+        btnBotFotos.textContent = "Bot de fotos (ordenar)";
+      }
+    }
+
     async function ordenarInvestigacion(especieTexto) {
       const consulta = limpiarTexto(especieTexto);
       if (!consulta) {
-        fuenteEl.textContent = "Escribe una especie de Insecta antes de ordenar.";
+        fuenteEl.textContent = "Escribe un incecto antes de ordenar.";
         qInput.focus();
         return;
       }
       if (/armadillidium\s+vulgare|porcellio|oniscidea|chancho\s+de\s+tierra/i.test(consulta)) {
-        fuenteEl.textContent = "Orden rechazada: solo Insecta.";
+        fuenteEl.textContent = "Orden rechazada: solo Incecta.";
         return;
       }
       btnInvestigar.disabled = true;
@@ -442,8 +532,8 @@
         const data = await res.json();
         const candidatos = (data.results || [])
           .map((t) => ({
-            tipo: normalizarTipo(t.iconic_taxon_name, "Insecta"),
-            subgrupo: t.iconic_taxon_name || "Insecta",
+            tipo: normalizarTipo(t.iconic_taxon_name, "Incecta"),
+            subgrupo: t.iconic_taxon_name || "Incecta",
             nombre: t.name,
             comun: t.preferred_common_name || "",
             foto: (t.default_photo && t.default_photo.medium_url) || "",
@@ -455,7 +545,7 @@
             nota: "Ficha investigada por orden manual.",
             meme: "Borrador recién salido del radar."
           }))
-          .filter(esInsectoValido);
+          .filter(esIncectoValido);
 
         borradorInvestigado = candidatos;
         colaJsonEl.textContent = JSON.stringify(candidatos, null, 2);
@@ -464,7 +554,7 @@
         ejecutarBusqueda();
         fuenteEl.textContent = candidatos.length
           ? `Orden cumplida: ${candidatos.length} borrador(es) listos.`
-          : `Sin coincidencias de Insecta para "${especieTexto.trim()}".`;
+          : `Sin coincidencias de incecto para "${especieTexto.trim()}".`;
       } catch (_) {
         fuenteEl.textContent = "Sin conexión al radar externo.";
       } finally {
@@ -589,10 +679,7 @@
 
       const scored = [];
       for (const item of indice) {
-        const okChip =
-          chipActivo === "Todo" ||
-          (chipActivo === "Generala" && item._blob.includes("generala")) ||
-          item.tipo === chipActivo;
+        const okChip = chipActivo === "Todo" || item.tipo === chipActivo;
         if (!okChip) continue;
 
         const score = qLimpio ? puntuarMatch(item, qLimpio, palabrasLibres) : 0;
@@ -606,8 +693,8 @@
 
       const pistas = reglasActivas.map((r) => r.etiqueta);
       resumenEl.textContent = textoCrudo || pistas.length
-        ? `Resumen local: ${matches.length} coincidencia(s) de Insecta${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
-        : `Índice activo: ${matches.length} especies listas en ${chipActivo}.`;
+        ? `Resumen local: ${matches.length} coincidencia(s) de incecto${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
+        : `Índice activo: ${matches.length} incectos listos en ${chipActivo}.`;
 
       resEl.textContent = "";
       cursor = 0;
@@ -654,6 +741,7 @@
       }
       if (btn === btnMas) renderLote();
       else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
+      else if (btn === btnBotFotos) botImagenesPorOrden();
       else if (btn === btnInvestigar) ordenarInvestigacion(qInput.value);
       else if (btn === btnCopiarJson && borradorInvestigado.length) {
         navigator.clipboard?.writeText(JSON.stringify(borradorInvestigado, null, 2));
