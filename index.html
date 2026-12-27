@@ -163,26 +163,6 @@
     .result-zona { font-size: 0.82rem; color: var(--accent-dark); margin-top: 2px; }
     .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
     .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-    .cola-box {
-      display: none;
-      margin-top: 14px;
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 8px;
-      padding: 12px;
-    }
-    .cola-box.visible { display: block; }
-    .cola-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .cola-box pre {
-      margin: 0;
-      max-height: 220px;
-      overflow: auto;
-      font-size: 0.78rem;
-      background: var(--bg);
-      padding: 8px;
-      border-radius: 4px;
-      border: 1px solid var(--line);
-    }
     dialog {
       max-width: 540px;
       width: calc(100% - 24px);
@@ -252,14 +232,6 @@
       <button id="btn-investigar" type="button">Investigar mundial</button>
       <button id="btn-reset" type="button">Restablecer</button>
     </div>
-
-    <section class="cola-box" id="cola-box" aria-live="polite">
-      <div class="cola-head">
-        <span class="result-sub">Borrador mundial (listo para datos/*.json)</span>
-        <button id="btn-copiar-json" type="button">Copiar JSON</button>
-      </div>
-      <pre id="cola-json"></pre>
-    </section>
   </div>
 
   <dialog id="modal">
@@ -552,9 +524,6 @@
     const btnBotFotos = document.getElementById("btn-bot-fotos");
     const btnInvestigar = document.getElementById("btn-investigar");
     const btnReset = document.getElementById("btn-reset");
-    const colaBox = document.getElementById("cola-box");
-    const colaJsonEl = document.getElementById("cola-json");
-    const btnCopiarJson = document.getElementById("btn-copiar-json");
 
     const modal = document.getElementById("modal");
     const mTitulo = document.getElementById("m-titulo");
@@ -579,7 +548,6 @@
     let actual = null;
     let modoMeme = false;
     let fotoUrlActiva = null;
-    let borradorInvestigado = [];
 
     function limpiarTexto(txt = "") {
       return String(txt)
@@ -608,8 +576,7 @@
     }
 
     function taxonIdMundial(tipoActual, textoConsulta = "") {
-      const combo = `${tipoActual} ${textoConsulta}`;
-      const t = limpiarTexto(combo);
+      const t = limpiarTexto(`${tipoActual} ${textoConsulta}`);
       if (t.includes("escorpion") || t.includes("aracnid") || t.includes("aran")) return "&taxon_id=47118";
       if (t.includes("chancho") || t.includes("armadillidi") || t.includes("isopod")) return "&taxon_id=47119";
       return "&taxon_id=47158";
@@ -728,9 +695,6 @@
           meme: "Ficha traída de todo el planeta."
         }));
 
-        borradorInvestigado = candidatos;
-        colaJsonEl.textContent = JSON.stringify(candidatos, null, 2);
-        colaBox.classList.toggle("visible", candidatos.length > 0);
         indexar(candidatos, "Borrador mundial iNaturalist");
         ejecutarBusqueda();
         fuenteEl.textContent = candidatos.length
@@ -930,11 +894,6 @@
       else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
       else if (btn === btnBotFotos) botImagenesMundial();
       else if (btn === btnInvestigar) investigarMundial(qInput.value);
-      else if (btn === btnCopiarJson && borradorInvestigado.length) {
-        navigator.clipboard?.writeText(JSON.stringify(borradorInvestigado, null, 2));
-        btnCopiarJson.textContent = "Copiado";
-        setTimeout(() => { btnCopiarJson.textContent = "Copiar JSON"; }, 1500);
-      }
       else if (btn === camLimpiar) limpiarCamara();
       else if (btn === mModo) { modoMeme = !modoMeme; pintarModal(); }
       else if (btn === mCerrar) cerrarModal();
@@ -942,7 +901,6 @@
         qInput.value = "";
         chipActivo = "Todo";
         limpiarCamara();
-        colaBox.classList.remove("visible");
         renderChips();
         ejecutarBusqueda();
       }
