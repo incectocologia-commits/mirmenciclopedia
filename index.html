@@ -447,7 +447,10 @@
             <div class="card-meta" id="cuenta-estado">Cuenta: Invitada (inicia sesión para entrar al ranking en vivo)</div>
             <div class="card-meta">Valores base: Recolectora = 25 Néctar (+3 forraje / +2 ciclo · botín 12) · Soldado = 45 Néctar (+9 poder · botín 22)</div>
           </div>
-          <button id="btn-cerrar-sesion" type="button" style="display:none;">Cerrar sesión</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btn-admin-nectar" type="button">Admin: Néctar ∞ OFF</button>
+            <button id="btn-cerrar-sesion" type="button" style="display:none;">Cerrar sesión</button>
+          </div>
         </div>
         <div id="login-form" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
           <input id="login-apodo" type="text" placeholder="Apodo de tu cuenta..." maxlength="24">
@@ -537,6 +540,24 @@
       </div>
 
       <div class="sub-panel" id="sub-superficie">
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div class="card-meta">Visualización de Superficie</div>
+              <h3>Modo de vista</h3>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="active" data-vista-sup="2d" type="button">Animación 2D</button>
+              <button data-vista-sup="clasica" type="button">Vista clásica</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="caja-canvas-2d" style="margin-bottom:10px; padding:8px;">
+          <div class="card-meta" style="margin-bottom:6px;">Simulación 2D en vivo · Vectores de colonia y asedio</div>
+          <canvas id="canvas-colonia-2d" width="820" height="210" style="width:100%; height:auto; border:1px solid var(--accent); border-radius:4px; background:#F4EFE6;"></canvas>
+        </div>
+
         <div class="atk-meter">
           <div class="atk-head">
             <span id="atk-label-yo">Tu poder en ataque: 26</span>
@@ -593,6 +614,8 @@
             <button class="active" data-rank-mode="total" type="button">Top Combinado (Poder + Néctar)</button>
             <button data-rank-mode="poder" type="button">Top Poder</button>
             <button data-rank-mode="nectar" type="button">Top Néctar</button>
+            <button id="btn-toggle-yo-ranking" type="button">Ocultar / Mostrar mi cuenta</button>
+            <button id="btn-restaurar-rivales" type="button">Restaurar radar base</button>
           </div>
 
           <div style="overflow-x:auto;">
@@ -612,102 +635,6 @@
             </table>
           </div>
         </div>
-
-        <script>
-          (() => {
-            let modoRanking = "total"; // "total" | "poder" | "nectar"
-
-            function puntajeCombinado(j) {
-              return Number(j.nectar || 0) + Number(j.poder || 0) * 10;
-            }
-
-            function obtenerTablaClasificacion() {
-              const miClave = limpiarTexto(juego.apodo);
-              const tabla = juego.rivales
-                .filter((r) => !juego.sesionActiva || limpiarTexto(r.apodo) !== miClave)
-                .map((r) => ({ ...r, esYo: false, origen: "Radar local" }));
-
-              if (juego.sesionActiva) {
-                tabla.push({
-                  apodo: juego.apodo,
-                  especie: juego.especie,
-                  poder: poderJugador(),
-                  nectar: juego.nectar,
-                  esYo: true,
-                  origen: "Tu cuenta"
-                });
-              }
-
-              return tabla.map((j) => ({ ...j, puntaje: puntajeCombinado(j) }));
-            }
-
-            function obtenerRankingPorModo() {
-              const base = obtenerTablaClasificacion();
-              if (modoRanking === "poder") {
-                base.sort((a, b) => b.poder - a.poder || b.puntaje - a.puntaje);
-              } else if (modoRanking === "nectar") {
-                base.sort((a, b) => b.nectar - a.nectar || b.puntaje - a.puntaje);
-              } else {
-                base.sort((a, b) => b.puntaje - a.puntaje || b.nectar - a.nectar);
-              }
-              return base;
-            }
-
-            window.renderRanking = function renderRanking() {
-              const tbody = document.getElementById("ranking-body");
-              if (!tbody) return;
-              tbody.textContent = "";
-              const tabla = obtenerRankingPorModo();
-
-              tabla.forEach((j, idx) => {
-                const tr = document.createElement("tr");
-                if (j.esYo) tr.className = "rank-yo";
-                const espNom = (ESPECIES_REINA[j.especie] || ESPECIES_REINA.morosus).corto;
-
-                tr.innerHTML = `
-                  <td>${idx + 1}</td>
-                  <td>${j.apodo} <span class="card-meta">[${j.origen}]</span></td>
-                  <td>${espNom}</td>
-                  <td>${j.poder}</td>
-                  <td>${j.nectar}</td>
-                  <td><strong>${j.puntaje}</strong></td>
-                  <td></td>
-                `;
-
-                const tdAcc = tr.lastElementChild;
-                if (j.esYo) {
-                  tdAcc.textContent = "Protegida";
-                } else {
-                  const btn = document.createElement("button");
-                  btn.type = "button";
-                  btn.className = "danger";
-                  btn.textContent = "Atacar";
-                  btn.disabled = juego.espectador;
-                  btn.onclick = () => {
-                    const objs = listaObjetivos();
-                    const pos = objs.findIndex((o) => o.esJugador && o.apodo === j.apodo);
-                    if (pos >= 0) {
-                      document.getElementById("sel-objetivo").value = String(pos);
-                      ejecutarAtaque();
-                    }
-                  };
-                  tdAcc.appendChild(btn);
-                }
-                tbody.appendChild(tr);
-              });
-            };
-
-            document.querySelectorAll("#sub-ranking [data-rank-mode]").forEach((btn) => {
-              btn.onclick = () => {
-                modoRanking = btn.dataset.rankMode;
-                document
-                  .querySelectorAll("#sub-ranking [data-rank-mode]")
-                  .forEach((b) => b.classList.toggle("active", b === btn));
-                window.renderRanking();
-              };
-            });
-          })();
-        </script>
       </div>
 
       <section class="log-box">
@@ -1117,6 +1044,7 @@
     };
 
     const ONLINE_API_URL = "";
+    const NECTAR_INFINITO_VALOR = 999999999;
     const VALORES_HORMIGA = {
       recolector: { compra: 25, forraje: 3, ciclo: 2, botin: 12 },
       soldado: { compra: 45, poderBase: 9, botin: 22 }
@@ -1126,6 +1054,12 @@
       morosus: { nombre: "Camponotus morosus", corto: "C. morosus", hpBase: 100, multAtaque: 1.0, multRec: 1.2, descCosto: 1.0 },
       chilensis: { nombre: "Camponotus chilensis", corto: "C. chilensis", hpBase: 125, multAtaque: 1.25, multRec: 1.0, descCosto: 1.05 }
     };
+    const RIVALES_BASE = [
+      { apodo: "ReinaMaule_CL", especie: "chilensis", poder: 48, nectar: 310, esJugador: true },
+      { apodo: "NidoSantaOlga", especie: "solenopsis", poder: 30, nectar: 420, esJugador: true },
+      { apodo: "CamponotusAlpha", especie: "morosus", poder: 64, nectar: 540, esJugador: true },
+      { apodo: "PircaDelCerro", especie: "chilensis", poder: 22, nectar: 165, esJugador: true }
+    ];
     const ENEMIGOS_SUPERFICIE = [
       { id: "e1", nombre: "Patrulla de Linepithema humile", baseDef: 20, baseBotin: 45 },
       { id: "e2", nombre: "Coptopteryx gayi (Mantis)", baseDef: 40, baseBotin: 90 },
@@ -1144,14 +1078,14 @@
       soldados: 2,
       nivel: 1,
       espectador: false,
-      rivales: [
-        { apodo: "ReinaMaule_CL", especie: "chilensis", poder: 48, nectar: 310, esJugador: true },
-        { apodo: "NidoSantaOlga", especie: "solenopsis", poder: 30, nectar: 420, esJugador: true },
-        { apodo: "CamponotusAlpha", especie: "morosus", poder: 64, nectar: 540, esJugador: true },
-        { apodo: "PircaDelCerro", especie: "chilensis", poder: 22, nectar: 165, esJugador: true }
-      ]
+      esAdmin: false,
+      nectarInfinito: false,
+      ocultarYoEnRanking: false,
+      vistaSuperficie: "2d",
+      rivales: RIVALES_BASE.map((r) => ({ ...r }))
     };
 
+    let modoRanking = "total";
     const canalVivo = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("insecgle_ranking_vivo") : null;
 
     function logJuego(txt, tipo = "") {
@@ -1175,6 +1109,12 @@
     function costoMejora() { return 90 * juego.nivel; }
     function gananciaForraje() { return Math.round((4 + juego.obreras * VALORES_HORMIGA.recolector.forraje + juego.nivel * 2) * espActual().multRec); }
     function ingresoCiclo() { return Math.max(1, Math.round(juego.obreras * VALORES_HORMIGA.recolector.ciclo * espActual().multRec)); }
+    function puntajeCombinado(j) { return Number(j.nectar || 0) + Number(j.poder || 0) * 10; }
+    function puedePagar(monto) { return juego.nectarInfinito || juego.nectar >= monto; }
+    function descontarNectar(monto) {
+      if (juego.nectarInfinito) { juego.nectar = NECTAR_INFINITO_VALOR; return; }
+      juego.nectar = Math.max(0, juego.nectar - monto);
+    }
 
     function listaObjetivos() {
       const escala = 1 + (juego.nivel - 1) * 0.28;
@@ -1258,21 +1198,118 @@
       });
     }
 
+    function obtenerRankingPorModo() {
+      const miClave = limpiarTexto(juego.apodo);
+      const base = juego.rivales
+        .filter((r) => !juego.sesionActiva || limpiarTexto(r.apodo) !== miClave)
+        .map((r) => ({ ...r, esYo: false, origen: "Radar local", puntaje: puntajeCombinado(r) }));
+
+      if (juego.sesionActiva && !juego.ocultarYoEnRanking) {
+        const yo = {
+          apodo: juego.apodo,
+          especie: juego.especie,
+          poder: poderJugador(),
+          nectar: juego.nectar,
+          esYo: true,
+          origen: juego.esAdmin ? "Admin ∞" : "Tu cuenta"
+        };
+        yo.puntaje = puntajeCombinado(yo);
+        base.push(yo);
+      }
+
+      if (modoRanking === "poder") base.sort((a, b) => b.poder - a.poder || b.puntaje - a.puntaje);
+      else if (modoRanking === "nectar") base.sort((a, b) => b.nectar - a.nectar || b.puntaje - a.puntaje);
+      else base.sort((a, b) => b.puntaje - a.puntaje || b.nectar - a.nectar);
+      return base;
+    }
+
+    function renderRanking() {
+      const tbody = document.getElementById("ranking-body");
+      if (!tbody) return;
+      tbody.textContent = "";
+      const tabla = obtenerRankingPorModo();
+
+      tabla.forEach((j, idx) => {
+        const tr = document.createElement("tr");
+        if (j.esYo) tr.className = "rank-yo";
+        const espNom = (ESPECIES_REINA[j.especie] || ESPECIES_REINA.morosus).corto;
+        const nectarTxt = j.esYo && juego.nectarInfinito ? "∞" : j.nectar;
+
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${j.apodo} <span class="card-meta">[${j.origen}]</span></td>
+          <td>${espNom}</td>
+          <td>${j.poder}</td>
+          <td>${nectarTxt}</td>
+          <td><strong>${j.puntaje}</strong></td>
+          <td></td>
+        `;
+
+        const tdAcc = tr.lastElementChild;
+        if (!j.esYo) {
+          const btnAtacar = document.createElement("button");
+          btnAtacar.type = "button";
+          btnAtacar.className = "danger";
+          btnAtacar.textContent = "Atacar";
+          btnAtacar.disabled = juego.espectador;
+          btnAtacar.onclick = () => {
+            const objs = listaObjetivos();
+            const pos = objs.findIndex((o) => o.esJugador && o.apodo === j.apodo);
+            if (pos >= 0) {
+              document.getElementById("sel-objetivo").value = String(pos);
+              ejecutarAtaque();
+            }
+          };
+          tdAcc.appendChild(btnAtacar);
+        }
+
+        const btnQuitar = document.createElement("button");
+        btnQuitar.type = "button";
+        btnQuitar.style.marginLeft = j.esYo ? "0" : "6px";
+        btnQuitar.textContent = "Quitar";
+        btnQuitar.onclick = () => {
+          if (j.esYo) {
+            juego.ocultarYoEnRanking = true;
+            syncToggleYoBtn();
+            logJuego("Quitaste tu cuenta de la tabla de clasificación.");
+          } else {
+            juego.rivales = juego.rivales.filter((r) => limpiarTexto(r.apodo) !== limpiarTexto(j.apodo));
+            poblarSelectorObjetivos();
+            renderListaApodos();
+            logJuego(`Quitaste a ${j.apodo} de la tabla.`);
+          }
+          renderRanking();
+        };
+        tdAcc.appendChild(btnQuitar);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function syncToggleYoBtn() {
+      const btn = document.getElementById("btn-toggle-yo-ranking");
+      if (!btn) return;
+      btn.textContent = juego.ocultarYoEnRanking ? "Mostrar mi cuenta" : "Ocultar mi cuenta";
+    }
+
     function guardarCuenta() {
       if (!juego.sesionActiva) return;
       const cuentas = JSON.parse(localStorage.getItem("insecgle_cuentas") || "{}");
       cuentas[limpiarTexto(juego.apodo)] = {
         apodo: juego.apodo, clave: juego.clave, especie: juego.especie,
-        nectar: juego.nectar, hp: juego.hp, hpMax: juego.hpMax,
+        nectar: juego.nectarInfinito ? 120 : juego.nectar, hp: juego.hp, hpMax: juego.hpMax,
         obreras: juego.obreras, soldados: juego.soldados, nivel: juego.nivel
       };
       localStorage.setItem("insecgle_cuentas", JSON.stringify(cuentas));
-      canalVivo?.postMessage({ type: "sync", jugador: { apodo: juego.apodo, especie: juego.especie, poder: poderJugador(), nectar: juego.nectar } });
+      canalVivo?.postMessage({
+        type: "sync",
+        jugador: { apodo: juego.apodo, especie: juego.especie, poder: poderJugador(), nectar: juego.nectar }
+      });
     }
 
     function actualizarHUD() {
+      if (juego.nectarInfinito) juego.nectar = NECTAR_INFINITO_VALOR;
       const esp = espActual();
-      document.getElementById("hud-nectar").textContent = juego.nectar;
+      document.getElementById("hud-nectar").textContent = juego.nectarInfinito ? "∞" : juego.nectar;
       document.getElementById("hud-especie-nom").textContent = esp.corto;
       document.getElementById("hud-hp").textContent = juego.hp;
       document.getElementById("hud-hp-max").textContent = juego.hpMax;
@@ -1287,15 +1324,19 @@
       document.getElementById("cost-soldado").textContent = costoSoldado();
       document.getElementById("cost-mejora").textContent = costoMejora();
 
-      document.getElementById("btn-obrera").disabled = juego.nectar < costoObrera();
-      document.getElementById("btn-soldado").disabled = juego.nectar < costoSoldado();
-      document.getElementById("btn-mejorar").disabled = juego.nectar < costoMejora();
-      document.getElementById("btn-curar").disabled = juego.nectar < 20 || juego.hp >= juego.hpMax;
+      document.getElementById("btn-obrera").disabled = !puedePagar(costoObrera());
+      document.getElementById("btn-soldado").disabled = !puedePagar(costoSoldado());
+      document.getElementById("btn-mejorar").disabled = !puedePagar(costoMejora());
+      document.getElementById("btn-curar").disabled = !puedePagar(20) || juego.hp >= juego.hpMax;
 
+      syncToggleYoBtn();
       actualizarBarraAtaque();
-      window.renderRanking?.();
+      renderRanking();
       guardarCuenta();
     }
+
+    const particulas2D = [];
+    let pulsoAtaque2D = 0;
 
     function ejecutarAtaque() {
       if (juego.espectador) return;
@@ -1303,9 +1344,18 @@
       const idx = Number(document.getElementById("sel-objetivo").value) || 0;
       const obj = objs[idx];
       if (!obj) return;
+
+      pulsoAtaque2D = 1;
+      for (let i = 0; i < 14; i++) {
+        particulas2D.push({
+          x: 150, y: 105, vx: 3 + Math.random() * 5, vy: (Math.random() - 0.5) * 3.5,
+          vida: 1, color: obj.esJugador ? "#9E3B2B" : "#6B4A35"
+        });
+      }
+
       const tiradaYo = poderJugador() * (0.9 + Math.random() * 0.25);
       if (tiradaYo >= obj.defensa) {
-        juego.nectar += obj.botin;
+        if (!juego.nectarInfinito) juego.nectar += obj.botin;
         if (obj.esJugador) {
           const r = juego.rivales.find((x) => x.apodo === obj.apodo);
           if (r) r.nectar = Math.max(30, r.nectar - Math.round(obj.botin * 0.6));
@@ -1314,7 +1364,7 @@
       } else {
         const perdida = Math.min(juego.nectar, Math.round(obj.botin * 0.25));
         const dano = Math.max(10, Math.round((obj.defensa - tiradaYo) * 0.5));
-        juego.nectar -= perdida;
+        descontarNectar(perdida);
         juego.hp = Math.max(0, juego.hp - dano);
         if (juego.soldados > 0) juego.soldados -= 1;
         logJuego(`Rechazados en ${obj.nombre}: -${perdida} Néctar, -${dano} salud y 1 baja.`, "warn");
@@ -1328,6 +1378,20 @@
       actualizarHUD();
     }
 
+    document.getElementById("btn-admin-nectar").onclick = (e) => {
+      if (!juego.sesionActiva) {
+        logJuego("Inicia sesión con tu cuenta antes de activar el modo admin.", "warn");
+        return;
+      }
+      juego.esAdmin = !juego.esAdmin;
+      juego.nectarInfinito = juego.esAdmin;
+      juego.nectar = juego.nectarInfinito ? NECTAR_INFINITO_VALOR : 120;
+      e.target.textContent = `Admin: Néctar ∞ ${juego.esAdmin ? "ON" : "OFF"}`;
+      e.target.classList.toggle("active", juego.esAdmin);
+      logJuego(juego.esAdmin ? `Modo admin activo para ${juego.apodo}: Néctar ∞.` : "Modo admin desactivado.", "ok");
+      actualizarHUD();
+    };
+
     document.getElementById("btn-iniciar-sesion").onclick = () => {
       const apodo = document.getElementById("login-apodo").value.trim();
       const clave = document.getElementById("login-clave").value.trim();
@@ -1337,6 +1401,7 @@
       const guardada = cuentas[limpiarTexto(apodo)];
       if (guardada && guardada.clave !== clave) { logJuego("Clave incorrecta.", "warn"); return; }
       juego.sesionActiva = true;
+      juego.ocultarYoEnRanking = false;
       juego.apodo = guardada ? guardada.apodo : apodo;
       juego.clave = clave;
       if (guardada) {
@@ -1359,27 +1424,72 @@
     document.getElementById("btn-cerrar-sesion").onclick = () => {
       guardarCuenta();
       juego.sesionActiva = false;
+      juego.esAdmin = false;
+      juego.nectarInfinito = false;
+      juego.ocultarYoEnRanking = false;
       juego.apodo = "Invitada";
+      const btnAdmin = document.getElementById("btn-admin-nectar");
+      btnAdmin.textContent = "Admin: Néctar ∞ OFF";
+      btnAdmin.classList.remove("active");
       document.getElementById("login-form").style.display = "flex";
       document.getElementById("btn-cerrar-sesion").style.display = "none";
       document.getElementById("cuenta-estado").textContent = "Cuenta: Invitada (inicia sesión para entrar al ranking en vivo)";
       poblarSelectorObjetivos();
       renderListaApodos();
-      window.renderRanking?.();
+      renderRanking();
     };
 
-    document.getElementById("btn-forrajear").onclick = () => { juego.nectar += gananciaForraje(); actualizarHUD(); };
-    document.getElementById("btn-obrera").onclick = () => { const c = costoObrera(); if (juego.nectar >= c) { juego.nectar -= c; juego.obreras += 1; actualizarHUD(); } };
-    document.getElementById("btn-soldado").onclick = () => { const c = costoSoldado(); if (juego.nectar >= c) { juego.nectar -= c; juego.soldados += 1; actualizarHUD(); } };
-    document.getElementById("btn-mejorar").onclick = () => { const c = costoMejora(); if (juego.nectar >= c) { juego.nectar -= c; juego.nivel += 1; juego.hpMax += 25; juego.hp = Math.min(juego.hpMax, juego.hp + 25); poblarSelectorObjetivos(); actualizarHUD(); } };
-    document.getElementById("btn-curar").onclick = () => { if (juego.nectar >= 20 && juego.hp < juego.hpMax) { juego.nectar -= 20; juego.hp = Math.min(juego.hpMax, juego.hp + 35); actualizarHUD(); } };
+    document.getElementById("btn-forrajear").onclick = () => {
+      if (!juego.nectarInfinito) juego.nectar += gananciaForraje();
+      actualizarHUD();
+    };
+    document.getElementById("btn-obrera").onclick = () => { const c = costoObrera(); if (puedePagar(c)) { descontarNectar(c); juego.obreras += 1; actualizarHUD(); } };
+    document.getElementById("btn-soldado").onclick = () => { const c = costoSoldado(); if (puedePagar(c)) { descontarNectar(c); juego.soldados += 1; actualizarHUD(); } };
+    document.getElementById("btn-mejorar").onclick = () => { const c = costoMejora(); if (puedePagar(c)) { descontarNectar(c); juego.nivel += 1; juego.hpMax += 25; juego.hp = Math.min(juego.hpMax, juego.hp + 25); poblarSelectorObjetivos(); actualizarHUD(); } };
+    document.getElementById("btn-curar").onclick = () => { if (puedePagar(20) && juego.hp < juego.hpMax) { descontarNectar(20); juego.hp = Math.min(juego.hpMax, juego.hp + 35); actualizarHUD(); } };
+
+    document.querySelectorAll("[data-vista-sup]").forEach((btn) => {
+      btn.onclick = () => {
+        juego.vistaSuperficie = btn.dataset.vistaSup;
+        document.querySelectorAll("[data-vista-sup]").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("caja-canvas-2d").style.display = juego.vistaSuperficie === "2d" ? "block" : "none";
+        logJuego(juego.vistaSuperficie === "2d" ? "Vista 2D activada." : "Vista clásica activada.");
+      };
+    });
+
+    document.getElementById("btn-toggle-yo-ranking").onclick = () => {
+      if (!juego.sesionActiva) { logJuego("Inicia sesión para gestionar tu cuenta en la tabla.", "warn"); return; }
+      juego.ocultarYoEnRanking = !juego.ocultarYoEnRanking;
+      syncToggleYoBtn();
+      renderRanking();
+    };
+
+    document.getElementById("btn-restaurar-rivales").onclick = () => {
+      for (const base of RIVALES_BASE) {
+        if (!juego.rivales.some((r) => limpiarTexto(r.apodo) === limpiarTexto(base.apodo))) {
+          juego.rivales.push({ ...base });
+        }
+      }
+      poblarSelectorObjetivos();
+      renderListaApodos();
+      renderRanking();
+      logJuego("Radar base restaurado.", "ok");
+    };
+
+    document.querySelectorAll("[data-rank-mode]").forEach((btn) => {
+      btn.onclick = () => {
+        modoRanking = btn.dataset.rankMode;
+        document.querySelectorAll("[data-rank-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderRanking();
+      };
+    });
 
     document.getElementById("btn-espectador").onclick = (e) => {
       juego.espectador = !juego.espectador;
       e.target.textContent = `Modo espectador: ${juego.espectador ? "ON" : "OFF"}`;
       document.getElementById("btn-atacar").disabled = juego.espectador;
       actualizarBarraAtaque();
-      window.renderRanking?.();
+      renderRanking();
     };
     document.getElementById("sel-objetivo").onchange = actualizarBarraAtaque;
     document.getElementById("btn-atacar").onclick = ejecutarAtaque;
@@ -1395,7 +1505,7 @@
       inp.value = "";
       poblarSelectorObjetivos();
       renderListaApodos();
-      window.renderRanking?.();
+      renderRanking();
     };
 
     document.querySelectorAll(".main-nav button").forEach((btn) => {
@@ -1423,13 +1533,15 @@
           const idx = juego.rivales.findIndex((x) => limpiarTexto(x.apodo) === limpiarTexto(j.apodo));
           if (idx >= 0) Object.assign(juego.rivales[idx], j);
           else juego.rivales.push({ ...j, esJugador: true });
-          window.renderRanking?.();
+          renderRanking();
         }
       };
     }
 
     setInterval(async () => {
-      juego.nectar += ingresoCiclo();
+      if (juego.nectarInfinito) juego.nectar = NECTAR_INFINITO_VALOR;
+      else juego.nectar += ingresoCiclo();
+
       const r = juego.rivales[Math.floor(Math.random() * juego.rivales.length)];
       if (r) {
         r.nectar += Math.floor(3 + Math.random() * 9);
@@ -1455,6 +1567,106 @@
         `En vivo · ${new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       actualizarHUD();
     }, 2000);
+
+    // Motor 2D de superficie
+    (() => {
+      const canvas = document.getElementById("canvas-colonia-2d");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      function dibujarHormiga2D(x, y, angulo, radio, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angulo);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(-radio * 1.1, 0, radio * 0.9, radio * 0.65, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, radio * 0.55, radio * 0.35, 0, 0, Math.PI * 2);
+        ctx.ellipse(radio * 0.95, 0, radio * 0.45, radio * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function frame(t) {
+        if (juego.vistaSuperficie === "2d" && document.getElementById("view-juego").classList.contains("visible")) {
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          ctx.strokeStyle = "rgba(107, 74, 53, 0.12)";
+          ctx.lineWidth = 1;
+          for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (let y = 0; y < h; y += 35) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+          const camX = juego.espectador ? 95 + Math.sin(t * 0.0008) * 18 : 105;
+          ctx.fillStyle = "#EDEAE2";
+          ctx.strokeStyle = "#6B4A35";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(camX, h / 2, 42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#2E241E";
+          ctx.font = "12px monospace";
+          ctx.fillText(juego.sesionActiva ? juego.apodo.slice(0, 14) : "GENERAL", camX - 30, h / 2 + 58);
+          dibujarHormiga2D(camX, h / 2, 0, 9, "#473022");
+
+          const bonoRec = espActual().multRec;
+          for (let i = 0; i < Math.min(juego.obreras, 8); i++) {
+            const fase = (t * 0.00035 * bonoRec + i * 0.17) % 1;
+            const x = camX + 35 + Math.sin(fase * Math.PI) * (w * 0.42);
+            const y = 34 + ((i * 29) % (h - 68));
+            dibujarHormiga2D(x, y, Math.cos(fase * Math.PI) >= 0 ? 0 : Math.PI, 4.5, "#3B6E4C");
+          }
+
+          for (let i = 0; i < Math.min(juego.soldados, 6); i++) {
+            const osc = Math.sin(t * 0.002 + i * 1.1) * 16;
+            dibujarHormiga2D(camX + 68 + (i % 2) * 14, 58 + i * 18, 0, 5.5, "#6B4A35");
+            ctx.strokeStyle = "rgba(107,74,53,0.25)";
+            ctx.beginPath(); ctx.moveTo(camX + 68, 58 + i * 18); ctx.lineTo(camX + 68 + osc, 58 + i * 18); ctx.stroke();
+          }
+
+          const objs = listaObjetivos();
+          const idx = Number(document.getElementById("sel-objetivo")?.value) || 0;
+          const obj = objs[idx] || objs[0];
+          const objX = w - 115;
+
+          ctx.fillStyle = obj?.esJugador ? "rgba(158, 59, 43, 0.12)" : "rgba(107, 74, 53, 0.12)";
+          ctx.strokeStyle = obj?.esJugador ? "#9E3B2B" : "#6B4A35";
+          ctx.beginPath();
+          ctx.arc(objX, h / 2, 38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (pulsoAtaque2D > 0) {
+            ctx.strokeStyle = `rgba(158, 59, 43, ${pulsoAtaque2D})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(objX, h / 2, 38 + (1 - pulsoAtaque2D) * 32, 0, Math.PI * 2);
+            ctx.stroke();
+            pulsoAtaque2D = Math.max(0, pulsoAtaque2D - 0.03);
+          }
+
+          ctx.fillStyle = "#2E241E";
+          ctx.fillText(obj ? obj.apodo.slice(0, 16) : "OBJETIVO", objX - 42, h / 2 + 56);
+
+          for (let i = particulas2D.length - 1; i >= 0; i--) {
+            const p = particulas2D[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vida -= 0.035;
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.vida);
+            ctx.fillRect(p.x, p.y, 6, 3);
+            ctx.globalAlpha = 1;
+            if (p.vida <= 0 || p.x >= objX) particulas2D.splice(i, 1);
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
 
     indexar(BASE, "Base local (verificada)");
     renderChips();
