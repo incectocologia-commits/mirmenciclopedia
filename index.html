@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Insecgle — Gabinete Mundial de Artrópodos</title>
+  <title>Insecgle — Gabinete Mundial y Reino del Hormiguero</title>
   <style>
     :root {
       --bg: #FAF7F2;
@@ -13,6 +13,8 @@
       --accent-dark: #473022;
       --ink: #2E241E;
       --line: rgba(107, 74, 53, 0.32);
+      --ok: #3B6E4C;
+      --warn: #9E3B2B;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,13 +35,13 @@
       line-height: 1.45;
     }
     .wrap {
-      max-width: 860px;
-      margin: 22px auto 48px;
-      padding: 26px 18px 36px;
+      max-width: 900px;
+      margin: 18px auto 48px;
+      padding: 24px 16px 34px;
       background: var(--paper);
       border: 2px solid var(--accent);
       outline: 4px double var(--line);
-      outline-offset: -9px;
+      outline-offset: -8px;
       border-radius: 6px;
       position: relative;
       box-shadow: 0 10px 28px rgba(46, 36, 30, 0.1);
@@ -56,27 +58,38 @@
     .wrap::after { right: 16px; }
     .hero {
       text-align: center;
-      margin-bottom: 16px;
-      padding-bottom: 14px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px dashed var(--accent);
     }
     .sello {
       display: inline-block;
       font-family: monospace;
       font-size: 0.72rem;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
       color: var(--accent-dark);
       border: 1px solid var(--accent);
       padding: 2px 10px;
       border-radius: 2px;
       margin-bottom: 6px;
-      transform: rotate(-1.5deg);
-      background: rgba(237, 234, 226, 0.8);
+      transform: rotate(-1deg);
+      background: rgba(237, 234, 226, 0.85);
     }
-    .hero h1 { margin: 0 0 4px; font-size: 2.2rem; letter-spacing: -0.02em; }
-    .hero .sub { margin: 0 0 6px; font-style: italic; font-size: 0.96rem; opacity: 0.88; }
-    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.82rem; }
+    .hero h1 { margin: 0 0 4px; font-size: 2.1rem; letter-spacing: -0.02em; }
+    .hero .sub { margin: 0 0 6px; font-style: italic; font-size: 0.95rem; opacity: 0.88; }
+    .hero p { margin: 0; color: var(--accent); font-family: monospace; font-size: 0.8rem; }
+
+    .main-nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .view { display: none; }
+    .view.visible { display: block; }
+
     .search-box {
       display: flex;
       gap: 8px;
@@ -95,6 +108,16 @@
       outline: none;
       min-width: 0;
     }
+    input[type="text"], input[type="password"], select {
+      font: inherit;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      outline: none;
+    }
     button, .chip-btn {
       font: inherit;
       color: var(--ink);
@@ -106,10 +129,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     button.primary, button.active { background: var(--accent); color: var(--bg); }
+    button.danger { border-color: var(--warn); color: var(--warn); font-weight: bold; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0 14px; }
     .cam-panel {
       display: none;
@@ -158,13 +183,157 @@
       background: var(--surface);
       flex-shrink: 0;
     }
-    .result-title { margin: 0; font-size: 1.06rem; font-style: italic; }
+    .result-title { margin: 0; font-size: 1.05rem; font-style: italic; }
     .result-vulgar { font-size: 0.9rem; opacity: 0.88; }
     .result-zona { font-size: 0.82rem; color: var(--accent-dark); margin-top: 2px; }
+    .result-stats { font-family: monospace; font-size: 0.76rem; color: var(--accent-dark); margin-top: 4px; }
     .result-sub { font-family: monospace; font-size: 0.76rem; color: var(--accent); }
-    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .stat-label { font-family: monospace; font-size: 0.7rem; color: var(--accent-dark); text-transform: uppercase; }
+    .stat-val { font-size: 1.1rem; font-weight: bold; }
+    .hp-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .hp-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
+
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
+    .sub-panel { display: none; }
+    .sub-panel.visible { display: block; }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h3 { margin: 0; font-size: 1rem; }
+    .card-meta { font-family: monospace; font-size: 0.75rem; color: var(--accent-dark); }
+    .card p { margin: 0; font-size: 0.86rem; }
+
+    .atk-meter {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .atk-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .atk-track {
+      width: 100%;
+      height: 12px;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .atk-fill-yo { height: 100%; background: var(--ok); width: 50%; transition: width 0.25s ease; }
+    .atk-fill-rival { height: 100%; background: var(--warn); width: 50%; transition: width 0.25s ease; }
+
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg);
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+    .rank-table th, .rank-table td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .rank-table th {
+      background: var(--surface);
+      font-family: monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+    }
+    .rank-yo { background: rgba(59, 110, 76, 0.12); font-weight: bold; }
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 5px;
+    }
+
+    .rival-row {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .log-box {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+    .log-title { font-family: monospace; font-size: 0.75rem; text-transform: uppercase; color: var(--accent-dark); margin-bottom: 6px; }
+    .log-list {
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.84rem;
+      display: grid;
+      gap: 4px;
+    }
+    .log-item { padding: 3px 6px; background: var(--bg); border-radius: 3px; border-left: 3px solid var(--accent); }
+    .log-item.ok { border-left-color: var(--ok); }
+    .log-item.warn { border-left-color: var(--warn); }
+
     dialog {
-      max-width: 540px;
+      max-width: 560px;
       width: calc(100% - 24px);
       background: var(--paper);
       color: var(--ink);
@@ -180,57 +349,371 @@
     .modal-foto {
       display: none;
       width: 100%;
-      max-height: 240px;
+      max-height: 230px;
       object-fit: cover;
       border-radius: 4px;
       border: 2px solid var(--accent);
       margin-top: 10px;
     }
-    .modal-grid { display: grid; gap: 7px; margin: 12px 0; font-size: 0.93rem; }
+    .caract-box {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .caract-titulo {
+      font-family: monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+    }
+    .peligro-barra {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 4px 0 8px;
+    }
+    .peligro-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s ease; }
+    .modal-grid { display: grid; gap: 6px; margin: 12px 0; font-size: 0.93rem; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
-      <div class="sello">Gabinete Mundial · Incecta, Arácnidos, Escorpiones y Chanchos</div>
+      <div class="sello">Gabinete Mundial · Incecto, Arácnidos, Escorpiones y Chanchos</div>
       <h1>Insecgle</h1>
       <div class="sub">No te busca la vida, te busca el incecto o bicho de campo</div>
-      <p id="fuente">Mando manual activo: bots mundiales en espera</p>
+      <p id="fuente">Mando manual activo · Enciclopedia + Generala del Hormiguero</p>
     </header>
 
-    <form class="search-box" id="form-buscar">
-      <input id="q" type="search" placeholder="Incecto, araña, escorpión, chancho de tierra o especie mundial..." autocomplete="off">
-      <button class="primary" type="submit">Buscar</button>
-    </form>
+    <nav class="main-nav">
+      <button class="active" data-view="enciclopedia" type="button">Buscador de Campo</button>
+      <button data-view="juego" type="button">Minijuego: Generala del Hormiguero</button>
+    </nav>
 
-    <div class="chips" id="chips">
-      <label class="chip-btn">
-        Cámara
-        <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
-      </label>
+    <!-- VISTA 1: ENCICLOPEDIA -->
+    <div class="view visible" id="view-enciclopedia">
+      <form class="search-box" id="form-buscar">
+        <input id="q" type="search" placeholder="Incecto, araña, escorpión, chancho de tierra o especie mundial..." autocomplete="off">
+        <button class="primary" type="submit">Buscar</button>
+      </form>
+
+      <div class="chips" id="chips">
+        <label class="chip-btn">
+          Cámara
+          <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <label class="chip-btn">
+          Galería
+          <input id="gal-input" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+
+      <section class="cam-panel" id="cam-panel" aria-live="polite">
+        <div class="cam-left">
+          <img id="cam-preview" alt="Captura o foto de campo">
+          <div>
+            <div class="result-sub" id="cam-nombre">Foto cargada</div>
+            <div style="font-size:0.88rem;">Referencia visual local: elige una sección arriba o busca el género.</div>
+          </div>
+        </div>
+        <button id="cam-limpiar" type="button">Quitar</button>
+      </section>
+
+      <section class="resumen-ai" id="resumen-ai" aria-live="polite"></section>
+      <div id="meta"></div>
+      <main id="resultados" aria-live="polite"></main>
+
+      <div class="actions">
+        <button id="btn-mas" type="button">Mostrar más</button>
+        <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
+        <button id="btn-bot-fotos" type="button">Bot de fotos mundial</button>
+        <button id="btn-investigar" type="button">Investigar mundial</button>
+        <button id="btn-reset" type="button">Restablecer</button>
+      </div>
     </div>
 
-    <section class="cam-panel" id="cam-panel" aria-live="polite">
-      <div class="cam-left">
-        <img id="cam-preview" alt="Captura de campo">
-        <div>
-          <div class="result-sub" id="cam-nombre">Foto cargada</div>
-          <div style="font-size:0.88rem;">Referencia visual local: elige una sección arriba o busca el género.</div>
+    <!-- VISTA 2: MINIJUEGO GENERALA DEL HORMIGUERO -->
+    <div class="view" id="view-juego">
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <div class="card-meta" id="cuenta-estado">Cuenta: Invitada (inicia sesión para entrar al ranking en vivo)</div>
+            <div class="card-meta">Valores base: Recolectora = 25 Néctar (+3 forraje / +2 ciclo · botín 12) · Soldado = 45 Néctar (+9 poder · botín 22)</div>
+          </div>
+          <button id="btn-cerrar-sesion" type="button" style="display:none;">Cerrar sesión</button>
+        </div>
+        <div id="login-form" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <input id="login-apodo" type="text" placeholder="Apodo de tu cuenta..." maxlength="24">
+          <input id="login-clave" type="password" placeholder="Clave de colonia..." maxlength="24">
+          <select id="sel-especie">
+            <option value="solenopsis">Solenopsis gayi (+45% recolección · baja defensa)</option>
+            <option value="morosus" selected>Camponotus morosus (+20% recolección · balance)</option>
+            <option value="chilensis">Camponotus chilensis (alta defensa · recolección base)</option>
+          </select>
+          <button class="primary" id="btn-iniciar-sesion" type="button">Iniciar sesión y unirse</button>
         </div>
       </div>
-      <button id="cam-limpiar" type="button">Quitar</button>
-    </section>
 
-    <section class="resumen-ai" id="resumen-ai" aria-live="polite"></section>
-    <div id="meta"></div>
-    <main id="resultados" aria-live="polite"></main>
+      <section class="hud">
+        <div class="stat">
+          <div class="stat-label">Néctar (Puntaje / Moneda)</div>
+          <div class="stat-val" id="hud-nectar">120</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Salud Generala (<span id="hud-especie-nom">C. morosus</span>)</div>
+          <div class="stat-val"><span id="hud-hp">100</span>/<span id="hud-hp-max">100</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="hud-hp-bar" style="width:100%"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Recolectoras / Soldados</div>
+          <div class="stat-val"><span id="hud-obreras">4</span> / <span id="hud-soldados">2</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Poder Ataque · Nivel</div>
+          <div class="stat-val"><span id="hud-poder">26</span> · Nv.<span id="hud-nivel">1</span></div>
+        </div>
+      </section>
 
-    <div class="actions">
-      <button id="btn-mas" type="button">Mostrar más</button>
-      <button id="btn-cargar-esclavos" type="button">Cargar secciones (JSON)</button>
-      <button id="btn-bot-fotos" type="button">Bot de fotos mundial</button>
-      <button id="btn-investigar" type="button">Investigar mundial</button>
-      <button id="btn-reset" type="button">Restablecer</button>
+      <div class="sub-tabs">
+        <button class="active" data-subtab="nido" type="button">Cámara Real</button>
+        <button data-subtab="superficie" type="button">Superficie y Ataque</button>
+        <button data-subtab="ranking" type="button">Clasificación en Tiempo Real</button>
+      </div>
+
+      <div class="sub-panel visible" id="sub-nido">
+        <div class="grid-cards">
+          <article class="card">
+            <div>
+              <div class="card-meta">Forrajeo + Bono de Especie</div>
+              <h3>Salir a recolectar</h3>
+              <p>Tus recolectoras buscan mielada y semillas en el cerro.</p>
+            </div>
+            <button class="primary" id="btn-forrajear" type="button">Forrajear (+<span id="txt-forraje">19</span> Néctar)</button>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-meta">Valor base: 25 Néctar · +3 forraje / +2 ciclo</div>
+              <h3>Criar Hormiga Recolectora</h3>
+              <p>Aumenta el puntaje por segundo y el botín de exploración.</p>
+            </div>
+            <button id="btn-obrera" type="button">Criar Recolectora (<span id="cost-obrera">25</span> Néctar)</button>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-meta">Valor base: 45 Néctar · +9 poder base</div>
+              <h3>Criar Hormiga Soldado</h3>
+              <p>Fuerza principal para asaltar hormigueros y cazar enemigos.</p>
+            </div>
+            <button id="btn-soldado" type="button">Criar Soldado (<span id="cost-soldado">45</span> Néctar)</button>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-meta">Expansión subterránea</div>
+              <h3>Mejorar Cámara Real</h3>
+              <p>+25 Salud máxima de Generala y +4 ataque por cada soldado.</p>
+            </div>
+            <button id="btn-mejorar" type="button">Mejorar Nivel (<span id="cost-mejora">90</span> Néctar)</button>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-meta">Recuperación</div>
+              <h3>Jalea Real para la Generala</h3>
+              <p>Restaura +35 puntos de salud de tu colonia.</p>
+            </div>
+            <button id="btn-curar" type="button">Curar Generala (20 Néctar)</button>
+          </article>
+        </div>
+      </div>
+
+      <div class="sub-panel" id="sub-superficie">
+        <div class="atk-meter">
+          <div class="atk-head">
+            <span id="atk-label-yo">Tu poder en ataque: 26</span>
+            <span id="atk-pronostico">Pronóstico: —</span>
+            <span id="atk-label-rival">Defensa objetivo: 0</span>
+          </div>
+          <div class="atk-track">
+            <div class="atk-fill-yo" id="atk-fill-yo"></div>
+            <div class="atk-fill-rival" id="atk-fill-rival"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div class="card-meta">Exploración de Superficie</div>
+              <h3>Elegir enemigo o hormiguero rival</h3>
+            </div>
+            <button id="btn-espectador" type="button">Modo espectador: OFF</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="sel-objetivo" style="flex:1; min-width:210px;"></select>
+            <button class="danger" id="btn-atacar" type="button">Lanzar ataque</button>
+            <button id="btn-renovar-enemigos" type="button">Explorar zona</button>
+          </div>
+          <div class="card-meta" id="detalle-objetivo">Selecciona un objetivo en la superficie para ver su botín.</div>
+        </div>
+
+        <div class="card">
+          <div>
+            <div class="card-meta">Directorio de Rivales</div>
+            <h3>Añadir jugador mediante apodo</h3>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="input-nuevo-apodo" type="text" placeholder="Escribe apodo del jugador..." maxlength="24">
+            <button class="primary" id="btn-add-apodo" type="button">Añadir por apodo</button>
+          </div>
+          <div id="lista-apodos" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 3: TABLA DE CLASIFICACIÓN EN TIEMPO REAL -->
+      <div class="sub-panel" id="sub-ranking">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div class="card-meta"><span class="live-dot"></span>Actualización en vivo cada 2s</div>
+              <h3>Tabla de Clasificación de Jugadores</h3>
+            </div>
+            <span class="card-meta" id="sync-status">Estado: Sincronizado</span>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0;">
+            <button class="active" data-rank-mode="total" type="button">Top Combinado (Poder + Néctar)</button>
+            <button data-rank-mode="poder" type="button">Top Poder</button>
+            <button data-rank-mode="nectar" type="button">Top Néctar</button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="rank-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jugador (Apodo)</th>
+                  <th>Especie</th>
+                  <th>Poder</th>
+                  <th>Néctar</th>
+                  <th>Puntaje</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="ranking-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <script>
+          (() => {
+            let modoRanking = "total"; // "total" | "poder" | "nectar"
+
+            function puntajeCombinado(j) {
+              return Number(j.nectar || 0) + Number(j.poder || 0) * 10;
+            }
+
+            function obtenerTablaClasificacion() {
+              const miClave = limpiarTexto(juego.apodo);
+              const tabla = juego.rivales
+                .filter((r) => !juego.sesionActiva || limpiarTexto(r.apodo) !== miClave)
+                .map((r) => ({ ...r, esYo: false, origen: "Radar local" }));
+
+              if (juego.sesionActiva) {
+                tabla.push({
+                  apodo: juego.apodo,
+                  especie: juego.especie,
+                  poder: poderJugador(),
+                  nectar: juego.nectar,
+                  esYo: true,
+                  origen: "Tu cuenta"
+                });
+              }
+
+              return tabla.map((j) => ({ ...j, puntaje: puntajeCombinado(j) }));
+            }
+
+            function obtenerRankingPorModo() {
+              const base = obtenerTablaClasificacion();
+              if (modoRanking === "poder") {
+                base.sort((a, b) => b.poder - a.poder || b.puntaje - a.puntaje);
+              } else if (modoRanking === "nectar") {
+                base.sort((a, b) => b.nectar - a.nectar || b.puntaje - a.puntaje);
+              } else {
+                base.sort((a, b) => b.puntaje - a.puntaje || b.nectar - a.nectar);
+              }
+              return base;
+            }
+
+            window.renderRanking = function renderRanking() {
+              const tbody = document.getElementById("ranking-body");
+              if (!tbody) return;
+              tbody.textContent = "";
+              const tabla = obtenerRankingPorModo();
+
+              tabla.forEach((j, idx) => {
+                const tr = document.createElement("tr");
+                if (j.esYo) tr.className = "rank-yo";
+                const espNom = (ESPECIES_REINA[j.especie] || ESPECIES_REINA.morosus).corto;
+
+                tr.innerHTML = `
+                  <td>${idx + 1}</td>
+                  <td>${j.apodo} <span class="card-meta">[${j.origen}]</span></td>
+                  <td>${espNom}</td>
+                  <td>${j.poder}</td>
+                  <td>${j.nectar}</td>
+                  <td><strong>${j.puntaje}</strong></td>
+                  <td></td>
+                `;
+
+                const tdAcc = tr.lastElementChild;
+                if (j.esYo) {
+                  tdAcc.textContent = "Protegida";
+                } else {
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "danger";
+                  btn.textContent = "Atacar";
+                  btn.disabled = juego.espectador;
+                  btn.onclick = () => {
+                    const objs = listaObjetivos();
+                    const pos = objs.findIndex((o) => o.esJugador && o.apodo === j.apodo);
+                    if (pos >= 0) {
+                      document.getElementById("sel-objetivo").value = String(pos);
+                      ejecutarAtaque();
+                    }
+                  };
+                  tdAcc.appendChild(btn);
+                }
+                tbody.appendChild(tr);
+              });
+            };
+
+            document.querySelectorAll("#sub-ranking [data-rank-mode]").forEach((btn) => {
+              btn.onclick = () => {
+                modoRanking = btn.dataset.rankMode;
+                document
+                  .querySelectorAll("#sub-ranking [data-rank-mode]")
+                  .forEach((b) => b.classList.toggle("active", b === btn));
+                window.renderRanking();
+              };
+            });
+          })();
+        </script>
+      </div>
+
+      <section class="log-box">
+        <div class="log-title">Bitácora de la Colonia</div>
+        <div class="log-list" id="log-list"></div>
+      </section>
     </div>
   </div>
 
@@ -241,6 +724,18 @@
     </div>
     <div class="result-sub" id="m-tipo"></div>
     <img id="m-foto" class="modal-foto" alt="Fotografía del ejemplar">
+
+    <div class="caract-box">
+      <div class="caract-titulo">Características de campo</div>
+      <div><strong>Grado de peligro:</strong> <span id="m-peligro"></span></div>
+      <div class="peligro-barra"><div class="peligro-fill" id="m-peligro-fill"></div></div>
+      <div><strong>Venenoso:</strong> <span id="m-venenoso"></span></div>
+      <div><strong>Tamaño aprox.:</strong> <span id="m-tamano"></span></div>
+      <div><strong>Agresividad:</strong> <span id="m-agresividad"></span></div>
+      <div><strong>Manipulación:</strong> <span id="m-manipulacion"></span></div>
+      <div><strong>Conservación:</strong> <span id="m-conservacion"></span></div>
+    </div>
+
     <div class="modal-grid">
       <div><strong>Nombre vulgar:</strong> <span id="m-vulgar"></span></div>
       <div><strong>Zona de Chile / Mundo:</strong> <span id="m-zona"></span></div>
@@ -252,7 +747,6 @@
       <div><strong>Fuente:</strong> <span id="m-fuente"></span></div>
       <div id="m-nota"></div>
     </div>
-    <button id="m-modo" type="button">Modo: Serio</button>
   </dialog>
 
   <script>
@@ -273,291 +767,111 @@
     ];
 
     const CHIPS = [
-      "Todo",
-      "Hormigas",
-      "Mantis",
-      "Escarabajos",
-      "Mariposas y polillas",
-      "Chinches y pulgones",
-      "Moscas y zancudos",
-      "Cucarachas",
-      "Saltamontes y grillos",
-      "Avispas y abejas",
-      "Libélulas",
-      "Arácnidos",
-      "Escorpiones",
-      "Chanchos de tierra"
+      "Todo", "Hormigas", "Mantis", "Escarabajos", "Mariposas y polillas",
+      "Chinches y pulgones", "Moscas y zancudos", "Cucarachas",
+      "Saltamontes y grillos", "Avispas y abejas", "Libélulas",
+      "Arácnidos", "Escorpiones", "Chanchos de tierra"
     ];
 
     const BATCH = 13;
-
-    const INTENCIONES = [
-      { clave: /nocturn|noche/i, filtro: (x) => x._blob.includes("nocturn"), etiqueta: "actividad nocturna" },
-      { clave: /maule|sur|centro|norte|costa|cerro|matorral|chile|nativ/i, filtro: (x) => x._blob.includes("chile") || x._blob.includes("maule") || x._blob.includes("sur") || x._blob.includes("centro"), etiqueta: "distribución en Chile" }
-    ];
-
     const BASE = [
       {
-        tipo: "Hormigas",
-        subgrupo: "Insecta · Formicidae",
-        nombre: "Camponotus chilensis",
-        comun: "Hormiga carpintera negra",
-        zonaChile: "Zona Central y Sur de Chile (Maule frecuente)",
-        foto: "./img/camponotus_chilensis.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Matorrales, troncos y bajo rocas.",
-        temporada: "Primavera a otoño.",
-        dieta: "Mielada, néctar y presas pequeñas.",
-        actividad: "Diurna y crepuscular.",
-        conducta: "Defensa con mordida y ácido fórmico.",
-        nota: "Incecto nativo de gran tamaño.",
-        meme: "La jefa de las piedras del Maule."
+        tipo: "Hormigas", subgrupo: "Incecto · Formicidae", nombre: "Camponotus chilensis",
+        comun: "Hormiga carpintera negra", zonaChile: "Zona Central y Sur de Chile (Maule frecuente)",
+        foto: "./img/camponotus_chilensis.jpg", peligro: 3, venenoso: "No (ácido fórmico defensivo)",
+        tamano: "10–15 mm", agresividad: "Media si se abre el nido", manipulacion: "Pinza suave",
+        conservacion: "Sin amenaza grave", fuente: "Base local (verificada)",
+        habitat: "Matorrales, troncos y bajo rocas.", temporada: "Primavera a otoño.",
+        dieta: "Mielada, néctar y presas pequeñas.", actividad: "Diurna y crepuscular.",
+        conducta: "Defensa con mordida y ácido fórmico.", nota: "Incecto nativo de gran tamaño."
       },
       {
-        tipo: "Mantis",
-        subgrupo: "Insecta · Mantodea",
-        nombre: "Coptopteryx gayi",
-        comun: "Mantis chilena",
-        zonaChile: "Zona Central y Sur de Chile",
-        foto: "./img/coptopteryx_gayi.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Arbustos, zarzas y huertos.",
-        temporada: "Verano a inicios de otoño.",
-        dieta: "Insectívora por emboscada.",
-        actividad: "Diurna y crepuscular.",
-        conducta: "Camuflaje y captura con patas raptoras.",
-        nota: "Incecto depredador nativo.",
-        meme: "Francotiradora del matorral."
+        tipo: "Mantis", subgrupo: "Incecto · Mantodea", nombre: "Coptopteryx gayi",
+        comun: "Mantis chilena", zonaChile: "Zona Central y Sur de Chile",
+        foto: "./img/coptopteryx_gayi.jpg", peligro: 1, venenoso: "No",
+        tamano: "5–7 cm", agresividad: "Baja con humanos", manipulacion: "Observar o mover en ramita",
+        conservacion: "Común en zona central", fuente: "Base local (verificada)",
+        habitat: "Arbustos, zarzas y huertos.", temporada: "Verano a inicios de otoño.",
+        dieta: "Incectívora por emboscada.", actividad: "Diurna y crepuscular.",
+        conducta: "Camuflaje y captura con patas raptoras.", nota: "Incecto depredador nativo."
       },
       {
-        tipo: "Escarabajos",
-        subgrupo: "Insecta · Coleoptera",
-        nombre: "Cheloderus childreni",
-        comun: "Madre de la culebra",
-        zonaChile: "Centro-Sur y Sur de Chile",
-        foto: "./img/cheloderus_childreni.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Bosques templados y madera caída.",
-        temporada: "Primavera y verano.",
-        dieta: "Larvas xilófagas.",
-        actividad: "Diurna.",
-        conducta: "Vuelo zumbador y defensa mandibular.",
-        nota: "Incecto de bosque nativo.",
-        meme: "Tanque blindado con antenas."
+        tipo: "Escarabajos", subgrupo: "Incecto · Coleoptera", nombre: "Cheloderus childreni",
+        comun: "Madre de la culebra", zonaChile: "Centro-Sur y Sur de Chile",
+        foto: "./img/cheloderus_childreni.jpg", peligro: 2, venenoso: "No",
+        tamano: "3–4.5 cm", agresividad: "Baja; mandíbulas defensivas", manipulacion: "Solo observación",
+        conservacion: "Asociado a bosque nativo", fuente: "Base local (verificada)",
+        habitat: "Bosques templados y madera caída.", temporada: "Primavera y verano.",
+        dieta: "Larvas xilófagas.", actividad: "Diurna.",
+        conducta: "Vuelo zumbador y defensa mandibular.", nota: "Incecto de bosque nativo."
       },
       {
-        tipo: "Mariposas y polillas",
-        subgrupo: "Insecta · Lepidoptera",
-        nombre: "Vanessa carye",
-        comun: "Mariposa colorada",
-        zonaChile: "Todo Chile y América",
-        foto: "./img/vanessa_carye.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Praderas, caminos y cerros.",
-        temporada: "Primavera a otoño.",
-        dieta: "Néctar en adultas.",
-        actividad: "Diurna.",
-        conducta: "Migradora y de vuelo rápido.",
-        nota: "Incecto migrador muy común.",
-        meme: "Turista oficial del país."
+        tipo: "Mariposas y polillas", subgrupo: "Incecto · Lepidoptera", nombre: "Vanessa carye",
+        comun: "Mariposa colorada", zonaChile: "Todo Chile y América",
+        foto: "./img/vanessa_carye.jpg", peligro: 1, venenoso: "No",
+        tamano: "4.5–6 cm", agresividad: "Nula", manipulacion: "No tocar alas; observar",
+        conservacion: "Abundante", fuente: "Base local (verificada)",
+        habitat: "Praderas, caminos y cerros.", temporada: "Primavera a otoño.",
+        dieta: "Néctar en adultas.", actividad: "Diurna.",
+        conducta: "Migradora y de vuelo rápido.", nota: "Incecto migrador muy común."
       },
       {
-        tipo: "Chinches y pulgones",
-        subgrupo: "Insecta · Hemiptera",
-        nombre: "Acledra kinbergi",
-        comun: "Chinche de campo nativa",
-        zonaChile: "Norte Chico, Centro y Sur de Chile",
-        foto: "./img/acledra_kinbergi.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Hierbas y matorral bajo.",
-        temporada: "Primavera a verano.",
-        dieta: "Savia vegetal.",
-        actividad: "Diurna.",
-        conducta: "Olor defensivo.",
-        nota: "Incecto fitófago.",
-        meme: "Arma química de bolsillo."
+        tipo: "Arácnidos", subgrupo: "Arachnida · Araneae", nombre: "Argiope argentata",
+        comun: "Araña plateada de jardín", zonaChile: "América (norte y centro de Chile)",
+        foto: "./img/argiope_argentata.jpg", peligro: 3, venenoso: "Sí (baja relevancia médica)",
+        tamano: "1.5–3 cm", agresividad: "Baja; se deja caer", manipulacion: "No tocar con manos",
+        conservacion: "Común", fuente: "Base local (verificada)",
+        habitat: "Arbustos y telarañas orbiculares.", temporada: "Verano y otoño.",
+        dieta: "Incectos voladores.", actividad: "Diurna y crepuscular.",
+        conducta: "Teje estabilimento en zigzag.", nota: "Arácnido (8 patas)."
       },
       {
-        tipo: "Moscas y zancudos",
-        subgrupo: "Insecta · Diptera",
-        nombre: "Allograpta hortensis",
-        comun: "Mosca de las flores",
-        zonaChile: "Centro y Sur de Chile",
-        foto: "./img/allograpta_hortensis.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Flores y huertos.",
-        temporada: "Primavera a otoño.",
-        dieta: "Polen y néctar; larvas depredadoras.",
-        actividad: "Diurna.",
-        conducta: "Vuelo suspendido.",
-        nota: "Incecto polinizador y controlador.",
-        meme: "Dron de los pulgones."
+        tipo: "Escorpiones", subgrupo: "Arachnida · Scorpiones", nombre: "Bothriurus chilensis",
+        comun: "Escorpión nativo de Chile", zonaChile: "Zona Central y Sur de Chile",
+        foto: "./img/bothriurus_chilensis.jpg", peligro: 6, venenoso: "Sí (aguijón; precaución)",
+        tamano: "5–7 cm", agresividad: "Defensiva al ser tocado", manipulacion: "No manipular directo",
+        conservacion: "Nativo de matorral", fuente: "Base local (verificada)",
+        habitat: "Bajo rocas, pircas y troncos.", temporada: "Primavera a otoño.",
+        dieta: "Incectos y artrópodos pequeños.", actividad: "Nocturna.",
+        conducta: "Defensa con pinzas y aguijón.", nota: "Arácnido escorpiónido."
       },
       {
-        tipo: "Cucarachas",
-        subgrupo: "Insecta · Blattodea",
-        nombre: "Periplaneta americana",
-        comun: "Cucaracha común",
-        zonaChile: "Zonas urbanas y cálidas (mundial)",
-        foto: "./img/periplaneta_americana.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Grietas, bodegas y ductos.",
-        temporada: "Todo el año en interiores.",
-        dieta: "Omnívora.",
-        actividad: "Nocturna.",
-        conducta: "Huida rápida ante la luz.",
-        nota: "Incecto sinantrópico.",
-        meme: "Sobreviviente del apagón."
-      },
-      {
-        tipo: "Saltamontes y grillos",
-        subgrupo: "Insecta · Orthoptera",
-        nombre: "Schistocerca americana",
-        comun: "Langosta / saltamontes grande",
-        zonaChile: "Valles cálidos y América",
-        foto: "./img/schistocerca_americana.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Pastizales y matorrales.",
-        temporada: "Verano y otoño.",
-        dieta: "Herbívora.",
-        actividad: "Diurna.",
-        conducta: "Salto largo.",
-        nota: "Incecto saltador.",
-        meme: "Resorte con alas."
-      },
-      {
-        tipo: "Avispas y abejas",
-        subgrupo: "Insecta · Hymenoptera",
-        nombre: "Bombus dahlbomii",
-        comun: "Moscardón colorado",
-        zonaChile: "Centro-Sur y Sur de Chile",
-        foto: "./img/bombus_dahlbomii.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Bosques y praderas floridas.",
-        temporada: "Primavera y verano.",
-        dieta: "Néctar y polen.",
-        actividad: "Diurna.",
-        conducta: "Polinizador nativo en conservación.",
-        nota: "Incecto protegido: observar sin capturar.",
-        meme: "Peluchón gigante del sur."
-      },
-      {
-        tipo: "Libélulas",
-        subgrupo: "Insecta · Odonata",
-        nombre: "Rhionaeschna variegata",
-        comun: "Libélula común de Chile",
-        zonaChile: "Centro y Sur de Chile",
-        foto: "./img/rhionaeschna_variegata.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Lagunas, esteros y ríos.",
-        temporada: "Primavera a verano.",
-        dieta: "Depredadora aérea.",
-        actividad: "Diurna.",
-        conducta: "Patrullaje sobre agua.",
-        nota: "Incecto acuático en fase larval.",
-        meme: "Caza aérea de zancudos."
-      },
-      {
-        tipo: "Arácnidos",
-        subgrupo: "Arachnida · Araneae",
-        nombre: "Argiope argentata",
-        comun: "Araña plateada de jardín",
-        zonaChile: "América (norte y centro de Chile)",
-        foto: "./img/argiope_argentata.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Arbustos y telarañas orbiculares.",
-        temporada: "Verano y otoño.",
-        dieta: "Incectos voladores.",
-        actividad: "Diurna y crepuscular.",
-        conducta: "Teje estabilimento en zigzag.",
-        nota: "Arácnido (8 patas).",
-        meme: "Arquitecta con costura plateada."
-      },
-      {
-        tipo: "Escorpiones",
-        subgrupo: "Arachnida · Scorpiones",
-        nombre: "Bothriurus chilensis",
-        comun: "Escorpión nativo de Chile",
-        zonaChile: "Zona Central y Sur de Chile",
-        foto: "./img/bothriurus_chilensis.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Bajo rocas, pircas y troncos.",
-        temporada: "Primavera a otoño.",
-        dieta: "Incectos y artrópodos pequeños.",
-        actividad: "Nocturna.",
-        conducta: "Defensa con pinzas y aguijón.",
-        nota: "Arácnido escorpiónido.",
-        meme: "Pinzas bajo la piedra."
-      },
-      {
-        tipo: "Chanchos de tierra",
-        subgrupo: "Crustacea · Isopoda",
-        nombre: "Armadillidium vulgare",
-        comun: "Chancho de tierra bolita",
-        zonaChile: "Mundial (introducido en jardines y cerros de Chile)",
-        foto: "./img/armadillidium_vulgare.jpg",
-        fuente: "Base local (verificada)",
-        habitat: "Hojarasca húmeda, maceteros y bajo piedras.",
-        temporada: "Todo el año en humedad.",
-        dieta: "Materia orgánica en descomposición.",
-        actividad: "Nocturna y crepuscular.",
-        conducta: "Se enrolla en esfera al sentirse amenazado.",
-        nota: "Crustáceo isópodo terrestre (incluido en el gabinete).",
-        meme: "Bolita blindada de macetero."
+        tipo: "Chanchos de tierra", subgrupo: "Crustacea · Isopoda", nombre: "Armadillidium vulgare",
+        comun: "Chancho de tierra bolita", zonaChile: "Mundial (jardines y cerros de Chile)",
+        foto: "./img/armadillidium_vulgare.jpg", peligro: 1, venenoso: "No",
+        tamano: "1–1.8 cm", agresividad: "Nula", manipulacion: "Fácil y segura con suavidad",
+        conservacion: "Muy común", fuente: "Base local (verificada)",
+        habitat: "Hojarasca húmeda, maceteros y bajo piedras.", temporada: "Todo el año en humedad.",
+        dieta: "Materia orgánica en descomposición.", actividad: "Nocturna y crepuscular.",
+        conducta: "Se enrolla en esfera al sentirse amenazado.", nota: "Crustáceo isópodo terrestre."
       }
     ];
 
-    const form = document.getElementById("form-buscar");
     const qInput = document.getElementById("q");
     const chipsEl = document.getElementById("chips");
     const camInput = document.getElementById("cam-input");
+    const galInput = document.getElementById("gal-input");
     const camPanel = document.getElementById("cam-panel");
     const camPreview = document.getElementById("cam-preview");
     const camNombre = document.getElementById("cam-nombre");
-    const camLimpiar = document.getElementById("cam-limpiar");
     const resumenEl = document.getElementById("resumen-ai");
     const metaEl = document.getElementById("meta");
     const fuenteEl = document.getElementById("fuente");
     const resEl = document.getElementById("resultados");
     const btnMas = document.getElementById("btn-mas");
-    const btnCargarEsclavos = document.getElementById("btn-cargar-esclavos");
-    const btnBotFotos = document.getElementById("btn-bot-fotos");
-    const btnInvestigar = document.getElementById("btn-investigar");
-    const btnReset = document.getElementById("btn-reset");
-
     const modal = document.getElementById("modal");
-    const mTitulo = document.getElementById("m-titulo");
-    const mTipo = document.getElementById("m-tipo");
-    const mFoto = document.getElementById("m-foto");
-    const mVulgar = document.getElementById("m-vulgar");
-    const mZona = document.getElementById("m-zona");
-    const mHabitat = document.getElementById("m-habitat");
-    const mTemporada = document.getElementById("m-temporada");
-    const mDieta = document.getElementById("m-dieta");
-    const mActividad = document.getElementById("m-actividad");
-    const mConducta = document.getElementById("m-conducta");
-    const mFuente = document.getElementById("m-fuente");
-    const mNota = document.getElementById("m-nota");
-    const mModo = document.getElementById("m-modo");
-    const mCerrar = document.getElementById("m-cerrar");
 
     let indice = [];
     let matches = [];
     let chipActivo = "Todo";
     let cursor = 0;
-    let actual = null;
-    let modoMeme = false;
     let fotoUrlActiva = null;
 
     function limpiarTexto(txt = "") {
-      return String(txt)
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
+      return String(txt).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
     }
 
-    function normalizarTipo(raw = "", defecto = "Incecta") {
+    function normalizarTipo(raw = "", defecto = "Incecto") {
       const t = limpiarTexto(raw);
       if (t.includes("escorpion") || t.includes("scorpion") || t.includes("bothriur")) return "Escorpiones";
       if (t.includes("aracnid") || t.includes("arachn") || t.includes("aran") || t.includes("argiop")) return "Arácnidos";
@@ -589,180 +903,51 @@
         const key = limpiarTexto(item.nombre);
         if (vistos.has(key)) continue;
         vistos.add(key);
-        const tipo = normalizarTipo(item.tipo, "Incecta");
+        const tipo = normalizarTipo(item.tipo, "Incecto");
         const comun = item.comun || item.vulgar || "";
         const foto = item.foto || item.imagen || "";
         const zonaChile = item.zonaChile || "Distribución mundial / por confirmar en Chile";
         const temporada = item.temporada || "Variable según clima";
-        const blob = limpiarTexto(
-          `${item.nombre} ${comun} ${tipo} ${item.subgrupo || ""} ${zonaChile} ${item.habitat || ""} ${temporada} ${item.actividad || ""} ${item.nota || ""}`
-        );
-        indice.push({ ...item, tipo, comun, foto, zonaChile, temporada, fuente: item.fuente || fuenteDefecto, _blob: blob });
+        const peligro = Math.max(1, Math.min(10, Number(item.peligro) || 2));
+        const venenoso = item.venenoso || "Por verificar";
+        const tamano = item.tamano || "Por verificar";
+        const agresividad = item.agresividad || "Por verificar";
+        const manipulacion = item.manipulacion || "Observar sin tocar";
+        const conservacion = item.conservacion || "Por verificar";
+        const blob = limpiarTexto(`${item.nombre} ${comun} ${tipo} ${zonaChile} ${item.habitat || ""} ${temporada} ${item.nota || ""}`);
+        indice.push({ ...item, tipo, comun, foto, zonaChile, temporada, peligro, venenoso, tamano, agresividad, manipulacion, conservacion, fuente: item.fuente || fuenteDefecto, _blob: blob });
       }
-    }
-
-    async function cargarEsclavosSeccion() {
-      if (location.protocol === "file:") {
-        fuenteEl.textContent = "En archivo local no se cargan JSON; súbelo a GitHub Pages.";
-        return;
-      }
-      btnCargarEsclavos.disabled = true;
-      btnCargarEsclavos.textContent = "Cargando JSON...";
-      try {
-        const pedidos = ESCLAVOS.map(async (esc) => {
-          const res = await fetch(esc.archivo, { cache: "no-store" });
-          if (!res.ok) throw new Error(esc.tipo);
-          const data = await res.json();
-          if (!Array.isArray(data)) return { esc, data: [] };
-          return {
-            esc,
-            data: data.map((item) => ({ ...item, tipo: normalizarTipo(item.tipo, esc.tipo) }))
-          };
-        });
-
-        const resultados = await Promise.allSettled(pedidos);
-        const ok = resultados.filter((r) => r.status === "fulfilled").length;
-        for (const r of resultados) {
-          if (r.status === "fulfilled") indexar(r.value.data, `Esclavo ${r.value.esc.tipo}`);
-        }
-        fuenteEl.textContent = `Orden cumplida · Secciones: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length}`;
-        ejecutarBusqueda();
-      } finally {
-        btnCargarEsclavos.disabled = false;
-        btnCargarEsclavos.textContent = "Cargar secciones (JSON)";
-      }
-    }
-
-    async function botImagenesMundial() {
-      const objetivos = (matches.length ? matches : indice).slice(0, 12);
-      if (!objetivos.length) return;
-      btnBotFotos.disabled = true;
-      btnBotFotos.textContent = "Bot buscando fotos...";
-      let actualizadas = 0;
-      try {
-        for (const item of objetivos) {
-          const filtroTaxon = taxonIdMundial(item.tipo, item.nombre);
-          const url = `https://api.inaturalist.org/v1/taxa?rank=species&per_page=1${filtroTaxon}&q=${encodeURIComponent(item.nombre)}`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const taxon = data.results && data.results[0];
-          const fotoUrl = taxon && taxon.default_photo && taxon.default_photo.medium_url;
-          if (fotoUrl) {
-            item.foto = fotoUrl;
-            actualizadas += 1;
-          }
-        }
-        ejecutarBusqueda();
-        fuenteEl.textContent = `Bot mundial listo: ${actualizadas} foto(s) actualizadas.`;
-      } catch (_) {
-        fuenteEl.textContent = "Bot de fotos sin conexión al radar mundial.";
-      } finally {
-        btnBotFotos.disabled = false;
-        btnBotFotos.textContent = "Bot de fotos mundial";
-      }
-    }
-
-    async function investigarMundial(especieTexto) {
-      const texto = especieTexto.trim();
-      if (!texto) {
-        fuenteEl.textContent = "Escribe un incecto, arácnido, escorpión o chancho de tierra.";
-        qInput.focus();
-        return;
-      }
-      btnInvestigar.disabled = true;
-      btnInvestigar.textContent = "Investigando...";
-      try {
-        const filtroTaxon = taxonIdMundial(chipActivo, texto);
-        const url = `https://api.inaturalist.org/v1/taxa?rank=species&per_page=4${filtroTaxon}&q=${encodeURIComponent(texto)}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("HTTP");
-        const data = await res.json();
-        const candidatos = (data.results || []).map((t) => ({
-          tipo: normalizarTipo(`${t.iconic_taxon_name || ""} ${chipActivo} ${texto}`, "Incecta"),
-          subgrupo: t.iconic_taxon_name || "Arthropoda",
-          nombre: t.name,
-          comun: t.preferred_common_name || "",
-          zonaChile: "Registro mundial (iNaturalist) — verificar presencia en Chile.",
-          foto: (t.default_photo && t.default_photo.medium_url) || "",
-          fuente: "Borrador mundial iNaturalist",
-          habitat: "Verificar microhábitat en campo.",
-          temporada: "Completar según observación.",
-          dieta: "Completar según grupo.",
-          actividad: "Completar según observación.",
-          conducta: "Completar tras revisar.",
-          nota: "Investigación mundial manual.",
-          meme: "Ficha traída de todo el planeta."
-        }));
-
-        indexar(candidatos, "Borrador mundial iNaturalist");
-        ejecutarBusqueda();
-        fuenteEl.textContent = candidatos.length
-          ? `Investigación mundial lista: ${candidatos.length} ficha(s).`
-          : `Sin resultados mundiales para "${texto}".`;
-      } catch (_) {
-        fuenteEl.textContent = "Sin conexión al radar mundial.";
-      } finally {
-        btnInvestigar.disabled = false;
-        btnInvestigar.textContent = "Investigar mundial";
-      }
-    }
-
-    function interpretarConsulta(textoCrudo) {
-      const reglasActivas = INTENCIONES.filter((r) => r.clave.test(textoCrudo));
-      const palabrasLibres = limpiarTexto(textoCrudo)
-        .split(/\s+/)
-        .filter((w) => w.length > 2 && !["como", "cual", "que", "los", "las", "del", "con", "para", "por", "una", "uno"].includes(w));
-      return { reglasActivas, palabrasLibres };
-    }
-
-    function puntuarMatch(item, qLimpio, palabrasLibres) {
-      if (!qLimpio) return 0;
-      const cientifico = limpiarTexto(item.nombre);
-      const vulgar = limpiarTexto(item.comun || "");
-      if (cientifico === qLimpio || vulgar === qLimpio) return 120;
-      if (cientifico.startsWith(qLimpio) || vulgar.startsWith(qLimpio)) return 85;
-      if (cientifico.includes(qLimpio) || vulgar.includes(qLimpio)) return 55;
-      const hits = palabrasLibres.filter((p) => item._blob.includes(p)).length;
-      return hits > 0 ? hits * 20 : -1;
     }
 
     function abrirModal(item) {
-      actual = item;
-      modoMeme = false;
-      pintarModal();
-      if (typeof modal.showModal === "function") modal.showModal();
-      else modal.setAttribute("open", "");
-    }
-
-    function cerrarModal() {
-      if (typeof modal.close === "function" && modal.open) modal.close();
-      else modal.removeAttribute("open");
-    }
-
-    function pintarModal() {
-      if (!actual) return;
-      mTitulo.textContent = actual.nombre;
-      mTipo.textContent = actual.subgrupo ? `${actual.tipo} · ${actual.subgrupo}` : actual.tipo;
-      if (actual.foto) {
-        mFoto.src = actual.foto;
-        mFoto.alt = actual.comun ? `${actual.nombre} (${actual.comun})` : actual.nombre;
+      document.getElementById("m-titulo").textContent = item.nombre;
+      document.getElementById("m-tipo").textContent = item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo;
+      const mFoto = document.getElementById("m-foto");
+      if (item.foto) {
+        mFoto.src = item.foto;
         mFoto.style.display = "block";
         mFoto.onerror = () => { mFoto.style.display = "none"; };
       } else {
-        mFoto.removeAttribute("src");
         mFoto.style.display = "none";
       }
-      mVulgar.textContent = actual.comun || "Sin nombre vulgar registrado";
-      mZona.textContent = actual.zonaChile || "Sin dato";
-      mHabitat.textContent = actual.habitat || "Sin dato";
-      mTemporada.textContent = actual.temporada || "Sin dato";
-      mDieta.textContent = actual.dieta || "Sin dato";
-      mActividad.textContent = actual.actividad || "Sin dato";
-      mConducta.textContent = actual.conducta || "Sin dato";
-      mFuente.textContent = actual.fuente || "Catálogo";
-      mNota.textContent = modoMeme ? (actual.meme || actual.nota || "Sin meme") : (actual.nota || "Sin nota");
-      mModo.textContent = modoMeme ? "Modo: Meme" : "Modo: Serio";
+      document.getElementById("m-peligro").textContent = `${item.peligro}/10`;
+      document.getElementById("m-peligro-fill").style.width = `${item.peligro * 10}%`;
+      document.getElementById("m-venenoso").textContent = item.venenoso;
+      document.getElementById("m-tamano").textContent = item.tamano;
+      document.getElementById("m-agresividad").textContent = item.agresividad;
+      document.getElementById("m-manipulacion").textContent = item.manipulacion;
+      document.getElementById("m-conservacion").textContent = item.conservacion;
+      document.getElementById("m-vulgar").textContent = item.comun || "Sin nombre vulgar";
+      document.getElementById("m-zona").textContent = item.zonaChile;
+      document.getElementById("m-habitat").textContent = item.habitat || "Sin dato";
+      document.getElementById("m-temporada").textContent = item.temporada;
+      document.getElementById("m-dieta").textContent = item.dieta || "Sin dato";
+      document.getElementById("m-actividad").textContent = item.actividad || "Sin dato";
+      document.getElementById("m-conducta").textContent = item.conducta || "Sin dato";
+      document.getElementById("m-fuente").textContent = item.fuente;
+      document.getElementById("m-nota").textContent = item.nota || "";
+      if (typeof modal.showModal === "function") modal.showModal();
+      else modal.setAttribute("open", "");
     }
 
     function renderLote() {
@@ -771,85 +956,51 @@
       for (const item of lote) {
         const row = document.createElement("article");
         row.className = "result";
-
         const left = document.createElement("div");
         left.className = "result-left";
-
         if (item.foto) {
           const thumb = document.createElement("img");
           thumb.className = "result-thumb";
           thumb.src = item.foto;
-          thumb.alt = item.comun || item.nombre;
+          thumb.alt = item.nombre;
           thumb.loading = "lazy";
           thumb.onerror = () => thumb.remove();
           left.appendChild(thumb);
         }
-
         const info = document.createElement("div");
-        const sub = document.createElement("div");
-        sub.className = "result-sub";
-        sub.textContent = `${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.temporada}`;
-
-        const h2 = document.createElement("h2");
-        h2.className = "result-title";
-        h2.textContent = item.nombre;
-
-        info.append(sub, h2);
-        if (item.comun) {
-          const vulgar = document.createElement("div");
-          vulgar.className = "result-vulgar";
-          vulgar.textContent = item.comun;
-          info.appendChild(vulgar);
-        }
-        const zona = document.createElement("div");
-        zona.className = "result-zona";
-        zona.textContent = `Zona: ${item.zonaChile}`;
-        info.appendChild(zona);
-
+        info.innerHTML = `
+          <div class="result-sub">${item.subgrupo ? `${item.tipo} · ${item.subgrupo}` : item.tipo} · ${item.temporada}</div>
+          <h2 class="result-title">${item.nombre}</h2>
+          ${item.comun ? `<div class="result-vulgar">${item.comun}</div>` : ""}
+          <div class="result-zona">Zona: ${item.zonaChile}</div>
+          <div class="result-stats">Peligro: ${item.peligro}/10 · Veneno: ${item.venenoso} · Tamaño: ${item.tamano}</div>
+        `;
         left.appendChild(info);
-
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = "Mostrar información";
-        btn.dataset.nombre = item.nombre;
+        btn.textContent = "Ver características";
+        btn.onclick = () => abrirModal(item);
         row.append(left, btn);
         frag.appendChild(row);
       }
       resEl.appendChild(frag);
       cursor += lote.length;
-
       const restan = Math.max(0, matches.length - cursor);
       btnMas.disabled = restan === 0;
       btnMas.textContent = restan ? `Mostrar más (${Math.min(BATCH, restan)})` : "Fin de resultados";
     }
 
     function ejecutarBusqueda() {
-      const textoCrudo = qInput.value.trim();
-      const qLimpio = limpiarTexto(textoCrudo);
-      const { reglasActivas, palabrasLibres } = interpretarConsulta(textoCrudo);
-
-      const scored = [];
-      for (const item of indice) {
-        const okChip = chipActivo === "Todo" || item.tipo === chipActivo;
-        if (!okChip) continue;
-
-        const score = qLimpio ? puntuarMatch(item, qLimpio, palabrasLibres) : 0;
-        if (qLimpio && score < 0) continue;
-        const bonusRegla = reglasActivas.some((r) => r.filtro(item)) ? 10 : 0;
-        scored.push({ item, score: score + bonusRegla });
-      }
-
-      if (qLimpio) scored.sort((a, b) => b.score - a.score);
-      matches = scored.map((s) => s.item);
-
-      const pistas = reglasActivas.map((r) => r.etiqueta);
-      resumenEl.textContent = textoCrudo || pistas.length
-        ? `Resumen local: ${matches.length} coincidencia(s)${pistas.length ? ` (${pistas.join(", ")})` : ""}.`
-        : `Índice activo: ${matches.length} fichas en ${chipActivo}.`;
-
+      const qLimpio = limpiarTexto(qInput.value);
+      matches = indice.filter((item) => {
+        if (chipActivo !== "Todo" && item.tipo !== chipActivo) return false;
+        if (!qLimpio) return true;
+        return item._blob.includes(qLimpio);
+      });
+      resumenEl.textContent = `Índice activo: ${matches.length} fichas en ${chipActivo}.`;
+      metaEl.textContent = `Resultados: ${matches.length}`;
       resEl.textContent = "";
       cursor = 0;
-      metaEl.textContent = `Resultados: ${matches.length}${textoCrudo ? ` para "${textoCrudo}"` : ""}`;
       renderLote();
     }
 
@@ -861,69 +1012,457 @@
         b.textContent = c;
         b.dataset.chip = c;
         b.classList.toggle("active", c === chipActivo);
+        b.onclick = () => { chipActivo = c; renderChips(); ejecutarBusqueda(); };
         chipsEl.appendChild(b);
       }
     }
 
-    function limpiarCamara() {
-      camInput.value = "";
-      if (fotoUrlActiva) {
-        URL.revokeObjectURL(fotoUrlActiva);
-        fotoUrlActiva = null;
-      }
-      camPreview.removeAttribute("src");
-      camPanel.classList.remove("visible");
-    }
-
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-
-      if (btn.dataset.chip) {
-        chipActivo = btn.dataset.chip;
-        renderChips();
-        ejecutarBusqueda();
-        return;
-      }
-      if (btn.dataset.nombre) {
-        const item = indice.find((x) => x.nombre === btn.dataset.nombre);
-        if (item) abrirModal(item);
-        return;
-      }
-      if (btn === btnMas) renderLote();
-      else if (btn === btnCargarEsclavos) cargarEsclavosSeccion();
-      else if (btn === btnBotFotos) botImagenesMundial();
-      else if (btn === btnInvestigar) investigarMundial(qInput.value);
-      else if (btn === camLimpiar) limpiarCamara();
-      else if (btn === mModo) { modoMeme = !modoMeme; pintarModal(); }
-      else if (btn === mCerrar) cerrarModal();
-      else if (btn === btnReset) {
-        qInput.value = "";
-        chipActivo = "Todo";
-        limpiarCamara();
-        renderChips();
-        ejecutarBusqueda();
-      }
-    });
-
-    camInput.addEventListener("change", () => {
-      const file = camInput.files && camInput.files[0];
+    function cargarFotoArchivo(file, origen) {
       if (!file) return;
       if (fotoUrlActiva) URL.revokeObjectURL(fotoUrlActiva);
       fotoUrlActiva = URL.createObjectURL(file);
       camPreview.src = fotoUrlActiva;
-      camNombre.textContent = `Foto: ${file.name}`;
+      camNombre.textContent = `${origen}: ${file.name}`;
       camPanel.classList.add("visible");
+    }
+
+    camInput.onchange = () => cargarFotoArchivo(camInput.files?.[0], "Cámara");
+    galInput.onchange = () => cargarFotoArchivo(galInput.files?.[0], "Galería");
+    document.getElementById("cam-limpiar").onclick = () => {
+      camInput.value = "";
+      galInput.value = "";
+      if (fotoUrlActiva) URL.revokeObjectURL(fotoUrlActiva);
+      fotoUrlActiva = null;
+      camPanel.classList.remove("visible");
+    };
+    document.getElementById("m-cerrar").onclick = () => modal.close?.();
+    document.getElementById("form-buscar").onsubmit = (e) => { e.preventDefault(); ejecutarBusqueda(); };
+    btnMas.onclick = renderLote;
+    document.getElementById("btn-reset").onclick = () => {
+      qInput.value = "";
+      chipActivo = "Todo";
+      renderChips();
+      ejecutarBusqueda();
+    };
+
+    document.getElementById("btn-cargar-esclavos").onclick = async () => {
+      if (location.protocol === "file:") {
+        fuenteEl.textContent = "En archivo local no se cargan JSON; súbelo a GitHub Pages.";
+        return;
+      }
+      const pedidos = ESCLAVOS.map(async (esc) => {
+        const res = await fetch(esc.archivo, { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        return Array.isArray(data) ? data.map((x) => ({ ...x, tipo: normalizarTipo(x.tipo, esc.tipo) })) : [];
+      });
+      const resAll = await Promise.allSettled(pedidos);
+      let ok = 0;
+      for (const r of resAll) if (r.status === "fulfilled") { ok++; indexar(r.value, "Esclavo local"); }
+      fuenteEl.textContent = `Secciones cargadas: ${ok}/${ESCLAVOS.length} · Índice: ${indice.length}`;
+      ejecutarBusqueda();
+    };
+
+    document.getElementById("btn-bot-fotos").onclick = async () => {
+      const objetivos = (matches.length ? matches : indice).slice(0, 10);
+      let act = 0;
+      for (const item of objetivos) {
+        try {
+          const url = `https://api.inaturalist.org/v1/taxa?rank=species&per_page=1${taxonIdMundial(item.tipo, item.nombre)}&q=${encodeURIComponent(item.nombre)}`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const fotoUrl = data.results?.[0]?.default_photo?.medium_url;
+          if (fotoUrl) { item.foto = fotoUrl; act++; }
+        } catch (_) {}
+      }
+      ejecutarBusqueda();
+      fuenteEl.textContent = `Bot mundial: ${act} foto(s) actualizadas.`;
+    };
+
+    document.getElementById("btn-investigar").onclick = async () => {
+      const texto = qInput.value.trim();
+      if (!texto) { qInput.focus(); return; }
+      try {
+        const url = `https://api.inaturalist.org/v1/taxa?per_page=4&locale=es${taxonIdMundial(chipActivo, texto)}&q=${encodeURIComponent(texto)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const nuevos = (data.results || []).map((t) => {
+          const tipoDet = normalizarTipo(`${t.iconic_taxon_name || ""} ${chipActivo} ${texto}`, "Incecto");
+          return {
+            tipo: tipoDet,
+            subgrupo: (t.iconic_taxon_name || "Arthropoda").replace(/^Insecta$/i, "Incecto"),
+            nombre: t.name,
+            comun: t.preferred_common_name || "",
+            zonaChile: "Registro mundial (iNaturalist) — verificar en Chile",
+            foto: t.default_photo?.medium_url || "",
+            peligro: tipoDet === "Escorpiones" ? 6 : tipoDet === "Arácnidos" ? 4 : 2,
+            venenoso: tipoDet === "Escorpiones" || tipoDet === "Arácnidos" ? "Verificar según especie" : "No (generalmente)",
+            tamano: "Verificar en campo",
+            agresividad: "Por verificar",
+            manipulacion: "Observar sin tocar",
+            conservacion: t.threatened ? "Amenazada (API)" : "Por verificar",
+            fuente: "Borrador mundial iNaturalist",
+            habitat: "Verificar microhábitat.", temporada: "Variable.", dieta: "Variable.",
+            actividad: "Variable.", conducta: "Por revisar.", nota: "Investigación mundial manual."
+          };
+        });
+        indexar(nuevos, "Borrador mundial iNaturalist");
+        ejecutarBusqueda();
+        fuenteEl.textContent = `Investigación mundial: ${nuevos.length} ficha(s) añadidas.`;
+      } catch (_) {
+        fuenteEl.textContent = "Sin conexión al radar mundial.";
+      }
+    };
+
+    const ONLINE_API_URL = "";
+    const VALORES_HORMIGA = {
+      recolector: { compra: 25, forraje: 3, ciclo: 2, botin: 12 },
+      soldado: { compra: 45, poderBase: 9, botin: 22 }
+    };
+    const ESPECIES_REINA = {
+      solenopsis: { nombre: "Solenopsis gayi", corto: "S. gayi", hpBase: 85, multAtaque: 0.85, multRec: 1.45, descCosto: 0.92 },
+      morosus: { nombre: "Camponotus morosus", corto: "C. morosus", hpBase: 100, multAtaque: 1.0, multRec: 1.2, descCosto: 1.0 },
+      chilensis: { nombre: "Camponotus chilensis", corto: "C. chilensis", hpBase: 125, multAtaque: 1.25, multRec: 1.0, descCosto: 1.05 }
+    };
+    const ENEMIGOS_SUPERFICIE = [
+      { id: "e1", nombre: "Patrulla de Linepithema humile", baseDef: 20, baseBotin: 45 },
+      { id: "e2", nombre: "Coptopteryx gayi (Mantis)", baseDef: 40, baseBotin: 90 },
+      { id: "e3", nombre: "Bothriurus chilensis (Escorpión)", baseDef: 65, baseBotin: 155 }
+    ];
+
+    const juego = {
+      sesionActiva: false,
+      apodo: "Invitada",
+      clave: "",
+      especie: "morosus",
+      nectar: 120,
+      hp: 100,
+      hpMax: 100,
+      obreras: 4,
+      soldados: 2,
+      nivel: 1,
+      espectador: false,
+      rivales: [
+        { apodo: "ReinaMaule_CL", especie: "chilensis", poder: 48, nectar: 310, esJugador: true },
+        { apodo: "NidoSantaOlga", especie: "solenopsis", poder: 30, nectar: 420, esJugador: true },
+        { apodo: "CamponotusAlpha", especie: "morosus", poder: 64, nectar: 540, esJugador: true },
+        { apodo: "PircaDelCerro", especie: "chilensis", poder: 22, nectar: 165, esJugador: true }
+      ]
+    };
+
+    const canalVivo = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("insecgle_ranking_vivo") : null;
+
+    function logJuego(txt, tipo = "") {
+      const box = document.getElementById("log-list");
+      const div = document.createElement("div");
+      div.className = `log-item ${tipo}`.trim();
+      const h = new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      div.textContent = `[${h}] ${txt}`;
+      box.prepend(div);
+      while (box.children.length > 25) box.removeChild(box.lastChild);
+    }
+
+    function espActual() { return ESPECIES_REINA[juego.especie] || ESPECIES_REINA.morosus; }
+    function poderJugador() {
+      const esp = espActual();
+      const atkSoldado = Math.round(VALORES_HORMIGA.soldado.poderBase * esp.multAtaque + (juego.nivel - 1) * 4);
+      return juego.obreras * 2 + juego.soldados * atkSoldado + juego.nivel * 6;
+    }
+    function costoObrera() { return Math.round(VALORES_HORMIGA.recolector.compra * espActual().descCosto * Math.pow(1.16, juego.obreras - 4)); }
+    function costoSoldado() { return Math.round(VALORES_HORMIGA.soldado.compra * espActual().descCosto * Math.pow(1.18, juego.soldados - 2)); }
+    function costoMejora() { return 90 * juego.nivel; }
+    function gananciaForraje() { return Math.round((4 + juego.obreras * VALORES_HORMIGA.recolector.forraje + juego.nivel * 2) * espActual().multRec); }
+    function ingresoCiclo() { return Math.max(1, Math.round(juego.obreras * VALORES_HORMIGA.recolector.ciclo * espActual().multRec)); }
+
+    function listaObjetivos() {
+      const escala = 1 + (juego.nivel - 1) * 0.28;
+      const enemigos = ENEMIGOS_SUPERFICIE.map((e) => ({
+        nombre: `Enemigo: ${e.nombre}`,
+        defensa: Math.round(e.baseDef * escala),
+        botin: Math.round(e.baseBotin * escala),
+        esJugador: false,
+        apodo: e.nombre
+      }));
+      const jugadores = juego.rivales
+        .filter((r) => !juego.sesionActiva || limpiarTexto(r.apodo) !== limpiarTexto(juego.apodo))
+        .map((r) => ({
+          nombre: `Hormiguero de ${r.apodo}`,
+          defensa: r.poder,
+          botin: Math.max(35, Math.round(r.nectar * 0.28)),
+          esJugador: true,
+          apodo: r.apodo
+        }));
+      return [...enemigos, ...jugadores];
+    }
+
+    function poblarSelectorObjetivos() {
+      const sel = document.getElementById("sel-objetivo");
+      const prev = sel.value;
+      const objs = listaObjetivos();
+      sel.textContent = "";
+      objs.forEach((o, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${o.nombre} · Def ${o.defensa} · Botín +${o.botin} Néctar`;
+        sel.appendChild(opt);
+      });
+      if (prev && Number(prev) < objs.length) sel.value = prev;
+      actualizarBarraAtaque();
+    }
+
+    function actualizarBarraAtaque() {
+      const objs = listaObjetivos();
+      const idx = Number(document.getElementById("sel-objetivo").value) || 0;
+      const obj = objs[idx] || objs[0];
+      const yo = poderJugador();
+      const def = obj ? obj.defensa : 1;
+      const pctYo = Math.max(8, Math.min(92, Math.round((yo / (yo + def)) * 100)));
+
+      document.getElementById("atk-label-yo").textContent = `Tu ataque: ${yo}`;
+      document.getElementById("atk-label-rival").textContent = `Defensa: ${def}`;
+      document.getElementById("atk-fill-yo").style.width = `${pctYo}%`;
+      document.getElementById("atk-fill-rival").style.width = `${100 - pctYo}%`;
+
+      const estado = yo >= def * 1.15 ? "Ventaja favorable" : yo >= def * 0.85 ? "Choque parejo" : "Peligro alto";
+      document.getElementById("atk-pronostico").textContent = juego.espectador ? `Espectador · ${estado}` : estado;
+      if (obj) {
+        document.getElementById("detalle-objetivo").textContent =
+          `Objetivo: ${obj.nombre} · Defensa: ${obj.defensa} · Botín estimado: +${obj.botin} Néctar`;
+      }
+    }
+
+    function renderListaApodos() {
+      const box = document.getElementById("lista-apodos");
+      box.textContent = "";
+      juego.rivales.forEach((r) => {
+        if (juego.sesionActiva && limpiarTexto(r.apodo) === limpiarTexto(juego.apodo)) return;
+        const row = document.createElement("div");
+        row.className = "rival-row";
+        const espNom = (ESPECIES_REINA[r.especie] || ESPECIES_REINA.morosus).corto;
+        row.innerHTML = `<div><strong>${r.apodo}</strong> <span class="card-meta">(${espNom} · Poder ${r.poder} · ${r.nectar} Néctar)</span></div>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Fijar objetivo";
+        btn.onclick = () => {
+          const objs = listaObjetivos();
+          const pos = objs.findIndex((o) => o.esJugador && o.apodo === r.apodo);
+          if (pos >= 0) {
+            document.getElementById("sel-objetivo").value = String(pos);
+            actualizarBarraAtaque();
+          }
+        };
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    function guardarCuenta() {
+      if (!juego.sesionActiva) return;
+      const cuentas = JSON.parse(localStorage.getItem("insecgle_cuentas") || "{}");
+      cuentas[limpiarTexto(juego.apodo)] = {
+        apodo: juego.apodo, clave: juego.clave, especie: juego.especie,
+        nectar: juego.nectar, hp: juego.hp, hpMax: juego.hpMax,
+        obreras: juego.obreras, soldados: juego.soldados, nivel: juego.nivel
+      };
+      localStorage.setItem("insecgle_cuentas", JSON.stringify(cuentas));
+      canalVivo?.postMessage({ type: "sync", jugador: { apodo: juego.apodo, especie: juego.especie, poder: poderJugador(), nectar: juego.nectar } });
+    }
+
+    function actualizarHUD() {
+      const esp = espActual();
+      document.getElementById("hud-nectar").textContent = juego.nectar;
+      document.getElementById("hud-especie-nom").textContent = esp.corto;
+      document.getElementById("hud-hp").textContent = juego.hp;
+      document.getElementById("hud-hp-max").textContent = juego.hpMax;
+      document.getElementById("hud-hp-bar").style.width = `${Math.max(0, (juego.hp / juego.hpMax) * 100)}%`;
+      document.getElementById("hud-obreras").textContent = juego.obreras;
+      document.getElementById("hud-soldados").textContent = juego.soldados;
+      document.getElementById("hud-poder").textContent = poderJugador();
+      document.getElementById("hud-nivel").textContent = juego.nivel;
+
+      document.getElementById("txt-forraje").textContent = gananciaForraje();
+      document.getElementById("cost-obrera").textContent = costoObrera();
+      document.getElementById("cost-soldado").textContent = costoSoldado();
+      document.getElementById("cost-mejora").textContent = costoMejora();
+
+      document.getElementById("btn-obrera").disabled = juego.nectar < costoObrera();
+      document.getElementById("btn-soldado").disabled = juego.nectar < costoSoldado();
+      document.getElementById("btn-mejorar").disabled = juego.nectar < costoMejora();
+      document.getElementById("btn-curar").disabled = juego.nectar < 20 || juego.hp >= juego.hpMax;
+
+      actualizarBarraAtaque();
+      window.renderRanking?.();
+      guardarCuenta();
+    }
+
+    function ejecutarAtaque() {
+      if (juego.espectador) return;
+      const objs = listaObjetivos();
+      const idx = Number(document.getElementById("sel-objetivo").value) || 0;
+      const obj = objs[idx];
+      if (!obj) return;
+      const tiradaYo = poderJugador() * (0.9 + Math.random() * 0.25);
+      if (tiradaYo >= obj.defensa) {
+        juego.nectar += obj.botin;
+        if (obj.esJugador) {
+          const r = juego.rivales.find((x) => x.apodo === obj.apodo);
+          if (r) r.nectar = Math.max(30, r.nectar - Math.round(obj.botin * 0.6));
+        }
+        logJuego(`Victoria en ${obj.nombre}: saqueaste +${obj.botin} Néctar.`, "ok");
+      } else {
+        const perdida = Math.min(juego.nectar, Math.round(obj.botin * 0.25));
+        const dano = Math.max(10, Math.round((obj.defensa - tiradaYo) * 0.5));
+        juego.nectar -= perdida;
+        juego.hp = Math.max(0, juego.hp - dano);
+        if (juego.soldados > 0) juego.soldados -= 1;
+        logJuego(`Rechazados en ${obj.nombre}: -${perdida} Néctar, -${dano} salud y 1 baja.`, "warn");
+        if (juego.hp === 0) {
+          juego.hp = Math.round(juego.hpMax * 0.5);
+          logJuego("Evacuación real: la Generala recuperó 50% de salud.", "warn");
+        }
+      }
+      poblarSelectorObjetivos();
+      renderListaApodos();
+      actualizarHUD();
+    }
+
+    document.getElementById("btn-iniciar-sesion").onclick = () => {
+      const apodo = document.getElementById("login-apodo").value.trim();
+      const clave = document.getElementById("login-clave").value.trim();
+      const especie = document.getElementById("sel-especie").value;
+      if (!apodo || !clave) { logJuego("Ingresa apodo y clave.", "warn"); return; }
+      const cuentas = JSON.parse(localStorage.getItem("insecgle_cuentas") || "{}");
+      const guardada = cuentas[limpiarTexto(apodo)];
+      if (guardada && guardada.clave !== clave) { logJuego("Clave incorrecta.", "warn"); return; }
+      juego.sesionActiva = true;
+      juego.apodo = guardada ? guardada.apodo : apodo;
+      juego.clave = clave;
+      if (guardada) {
+        Object.assign(juego, guardada);
+        document.getElementById("sel-especie").value = juego.especie;
+      } else {
+        juego.especie = especie;
+        juego.hpMax = espActual().hpBase;
+        juego.hp = juego.hpMax;
+      }
+      document.getElementById("login-form").style.display = "none";
+      document.getElementById("btn-cerrar-sesion").style.display = "inline-flex";
+      document.getElementById("cuenta-estado").textContent = `Cuenta activa: ${juego.apodo} · Especie: ${espActual().nombre}`;
+      poblarSelectorObjetivos();
+      renderListaApodos();
+      actualizarHUD();
+      logJuego(`Sesión iniciada como ${juego.apodo}.`, "ok");
+    };
+
+    document.getElementById("btn-cerrar-sesion").onclick = () => {
+      guardarCuenta();
+      juego.sesionActiva = false;
+      juego.apodo = "Invitada";
+      document.getElementById("login-form").style.display = "flex";
+      document.getElementById("btn-cerrar-sesion").style.display = "none";
+      document.getElementById("cuenta-estado").textContent = "Cuenta: Invitada (inicia sesión para entrar al ranking en vivo)";
+      poblarSelectorObjetivos();
+      renderListaApodos();
+      window.renderRanking?.();
+    };
+
+    document.getElementById("btn-forrajear").onclick = () => { juego.nectar += gananciaForraje(); actualizarHUD(); };
+    document.getElementById("btn-obrera").onclick = () => { const c = costoObrera(); if (juego.nectar >= c) { juego.nectar -= c; juego.obreras += 1; actualizarHUD(); } };
+    document.getElementById("btn-soldado").onclick = () => { const c = costoSoldado(); if (juego.nectar >= c) { juego.nectar -= c; juego.soldados += 1; actualizarHUD(); } };
+    document.getElementById("btn-mejorar").onclick = () => { const c = costoMejora(); if (juego.nectar >= c) { juego.nectar -= c; juego.nivel += 1; juego.hpMax += 25; juego.hp = Math.min(juego.hpMax, juego.hp + 25); poblarSelectorObjetivos(); actualizarHUD(); } };
+    document.getElementById("btn-curar").onclick = () => { if (juego.nectar >= 20 && juego.hp < juego.hpMax) { juego.nectar -= 20; juego.hp = Math.min(juego.hpMax, juego.hp + 35); actualizarHUD(); } };
+
+    document.getElementById("btn-espectador").onclick = (e) => {
+      juego.espectador = !juego.espectador;
+      e.target.textContent = `Modo espectador: ${juego.espectador ? "ON" : "OFF"}`;
+      document.getElementById("btn-atacar").disabled = juego.espectador;
+      actualizarBarraAtaque();
+      window.renderRanking?.();
+    };
+    document.getElementById("sel-objetivo").onchange = actualizarBarraAtaque;
+    document.getElementById("btn-atacar").onclick = ejecutarAtaque;
+    document.getElementById("btn-renovar-enemigos").onclick = poblarSelectorObjetivos;
+    document.getElementById("btn-add-apodo").onclick = () => {
+      const inp = document.getElementById("input-nuevo-apodo");
+      const apodo = inp.value.trim();
+      if (!apodo || juego.rivales.some((r) => limpiarTexto(r.apodo) === limpiarTexto(apodo))) return;
+      const espKeys = Object.keys(ESPECIES_REINA);
+      const espRand = espKeys[Math.floor(Math.random() * espKeys.length)];
+      const poder = Math.max(18, Math.round(poderJugador() * (0.75 + Math.random() * 0.65)));
+      juego.rivales.push({ apodo, especie: espRand, poder, nectar: Math.round(poder * 5.5), esJugador: true });
+      inp.value = "";
+      poblarSelectorObjetivos();
+      renderListaApodos();
+      window.renderRanking?.();
+    };
+
+    document.querySelectorAll(".main-nav button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".main-nav button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("visible"));
+        btn.classList.add("active");
+        document.getElementById(`view-${btn.dataset.view}`).classList.add("visible");
+      };
+    });
+    document.querySelectorAll(".sub-tabs button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".sub-tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".sub-panel").forEach((p) => p.classList.remove("visible"));
+        btn.classList.add("active");
+        document.getElementById(`sub-${btn.dataset.subtab}`).classList.add("visible");
+      };
     });
 
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      ejecutarBusqueda();
-    });
+    if (canalVivo) {
+      canalVivo.onmessage = (ev) => {
+        if (ev.data?.type === "sync" && ev.data.jugador) {
+          const j = ev.data.jugador;
+          if (juego.sesionActiva && limpiarTexto(j.apodo) === limpiarTexto(juego.apodo)) return;
+          const idx = juego.rivales.findIndex((x) => limpiarTexto(x.apodo) === limpiarTexto(j.apodo));
+          if (idx >= 0) Object.assign(juego.rivales[idx], j);
+          else juego.rivales.push({ ...j, esJugador: true });
+          window.renderRanking?.();
+        }
+      };
+    }
+
+    setInterval(async () => {
+      juego.nectar += ingresoCiclo();
+      const r = juego.rivales[Math.floor(Math.random() * juego.rivales.length)];
+      if (r) {
+        r.nectar += Math.floor(3 + Math.random() * 9);
+        if (Math.random() < 0.25) r.poder += 1;
+      }
+      if (ONLINE_API_URL) {
+        try {
+          const res = await fetch(`${ONLINE_API_URL}/ranking`, { cache: "no-store" });
+          if (res.ok) {
+            const remotos = await res.json();
+            if (Array.isArray(remotos)) {
+              remotos.forEach((rem) => {
+                if (!rem?.apodo || (juego.sesionActiva && limpiarTexto(rem.apodo) === limpiarTexto(juego.apodo))) return;
+                const i = juego.rivales.findIndex((x) => limpiarTexto(x.apodo) === limpiarTexto(rem.apodo));
+                if (i >= 0) Object.assign(juego.rivales[i], rem);
+                else juego.rivales.push({ ...rem, esJugador: true });
+              });
+            }
+          }
+        } catch (_) {}
+      }
+      document.getElementById("sync-status").textContent =
+        `En vivo · ${new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      actualizarHUD();
+    }, 2000);
 
     indexar(BASE, "Base local (verificada)");
     renderChips();
     ejecutarBusqueda();
+    poblarSelectorObjetivos();
+    renderListaApodos();
+    actualizarHUD();
+    logJuego("Insecgle listo. Inicia sesión para entrar al ranking en tiempo real.");
   </script>
 </body>
 </html>
