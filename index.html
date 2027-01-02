@@ -501,7 +501,7 @@
         <div class="grid-cards">
           <article class="card">
             <div>
-              <div class="card-meta">Forrajeo + Especie + Alianzas</div>
+              <div class="card-meta">Forrajeo + Especie + Alianzas · Cooldown 0.7s</div>
               <h3>Salir a recolectar</h3>
               <p>Tus recolectoras buscan mielada y semillas en el cerro.</p>
             </div>
@@ -1102,7 +1102,7 @@
       morosus: { nombre: "Camponotus morosus", corto: "C. morosus", hpBase: 100, multAtaque: 1.0, multRec: 1.2, descCosto: 1.0 },
       chilensis: { nombre: "Camponotus chilensis", corto: "C. chilensis", hpBase: 125, multAtaque: 1.25, multRec: 1.0, descCosto: 1.05 }
     };
-    const RIVALES_BASE = []; // Sin bots en el ranking: solo cuentas reales
+    const RIVALES_BASE = [];
     const INCECTOS_ATACABLES = [
       { id: "i1", nombre: "Linepithema humile (patrulla)", defensaOculta: 24, botin: 45 },
       { id: "i2", nombre: "Coptopteryx gayi (mantis)", defensaOculta: 44, botin: 90 },
@@ -1135,6 +1135,13 @@
     let modoRanking = "total";
     const canalVivo = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("insecgle_ranking_vivo") : null;
 
+    // Anti-autoclick / cooldown de forrajeo
+    const FORRAJE_COOLDOWN_MS = 700;
+    const FORRAJE_MAX_POR_MIN = 35;
+    let ultimoForraje = 0;
+    let marcasForraje = [];
+    let timerForraje = null;
+
     function logJuego(txt, tipo = "") {
       const box = document.getElementById("log-list");
       const div = document.createElement("div");
@@ -1165,6 +1172,29 @@
       juego.nectarReal = juego.nectar;
     }
     function esAliado(apodo) { return juego.alianzas.includes(limpiarTexto(apodo)); }
+
+    function refrescarEstadoForraje() {
+      const btn = document.getElementById("btn-forrajear");
+      if (!btn) return;
+      if (juego.nectarInfinito) {
+        btn.disabled = false;
+        btn.textContent = "Forrajear (Admin ∞)";
+        return;
+      }
+      const ahora = Date.now();
+      marcasForraje = marcasForraje.filter((t) => ahora - t < 60000);
+      const falta = Math.max(0, FORRAJE_COOLDOWN_MS - (ahora - ultimoForraje));
+      const saturado = marcasForraje.length >= FORRAJE_MAX_POR_MIN;
+      if (falta > 0 || saturado) {
+        btn.disabled = true;
+        btn.textContent = saturado
+          ? "Recolectoras agotadas (espera)"
+          : `Recolectando (${(falta / 1000).toFixed(1)}s)`;
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = `Forrajear (+<span id="txt-forraje">${gananciaForraje()}</span> Néctar)`;
+      }
+    }
 
     function normalizarCuentaMigrada(raw = {}, fallbackApodo = "Invitada") {
       const especieValida = ESPECIES_REINA[raw.especie] ? raw.especie : "morosus";
@@ -1517,7 +1547,6 @@
       document.getElementById("hud-soldados").textContent = juego.soldados;
       document.getElementById("hud-poder").textContent = poderJugador();
       document.getElementById("hud-nivel").textContent = juego.nivel;
-      document.getElementById("txt-forraje").textContent = gananciaForraje();
       document.getElementById("cost-obrera").textContent = costoObrera();
       document.getElementById("cost-soldado").textContent = costoSoldado();
       document.getElementById("cost-mejora").textContent = costoMejora();
@@ -1525,6 +1554,7 @@
       document.getElementById("btn-soldado").disabled = !puedePagar(costoSoldado());
       document.getElementById("btn-mejorar").disabled = !puedePagar(costoMejora());
       document.getElementById("btn-curar").disabled = !puedePagar(20) || juego.hp >= juego.hpMax;
+      refrescarEstadoForraje();
       syncToggleYoBtn();
       actualizarBarraAtaque();
       renderRanking();
@@ -1681,7 +1711,31 @@
       renderRanking();
     };
 
-    document.getElementById("btn-forrajear").onclick = () => { if (!juego.nectarInfinito) { juego.nectar += gananciaForraje(); juego.nectarReal = juego.nectar; } actualizarHUD(); };
+    document.getElementById("btn-forrajear").onclick = () => {
+      if (juego.nectarInfinito) { actualizarHUD(); return; }
+      const ahora = Date.now();
+      marcasForraje = marcasForraje.filter((t) => ahora - t < 60000);
+      if (ahora - ultimoForraje < FORRAJE_COOLDOWN_MS) return;
+      if (marcasForraje.length >= FORRAJE_MAX_POR_MIN) {
+        logJuego("Frenaste el forrajeo: límite por minuto alcanzado.", "warn");
+        refrescarEstadoForraje();
+        return;
+      }
+      ultimoForraje = ahora;
+      marcasForraje.push(ahora);
+      juego.nectar += gananciaForraje();
+      juego.nectarReal = juego.nectar;
+      actualizarHUD();
+
+      clearInterval(timerForraje);
+      timerForraje = setInterval(() => {
+        refrescarEstadoForraje();
+        if (!document.getElementById("btn-forrajear").disabled) {
+          clearInterval(timerForraje);
+          timerForraje = null;
+        }
+      }, 100);
+    };
     document.getElementById("btn-obrera").onclick = () => { const c = costoObrera(); if (puedePagar(c)) { descontarNectar(c); juego.obreras += 1; actualizarHUD(); } };
     document.getElementById("btn-soldado").onclick = () => { const c = costoSoldado(); if (puedePagar(c)) { descontarNectar(c); juego.soldados += 1; actualizarHUD(); } };
     document.getElementById("btn-mejorar").onclick = () => { const c = costoMejora(); if (puedePagar(c)) { descontarNectar(c); juego.nivel += 1; juego.hpMax += 25; juego.hp = Math.min(juego.hpMax, juego.hp + 25); poblarSelectorObjetivos(); actualizarHUD(); } };
@@ -1859,7 +1913,7 @@
     poblarSelectorObjetivos();
     renderListaApodos();
     actualizarHUD();
-    logJuego("Insecgle listo: migración v3, sesión persistente, sin bots, alianzas y rocas.");
+    logJuego("Insecgle listo: cooldown anti-autoclick activo, migración v3, sin bots, alianzas y rocas.");
   </script>
 </body>
 </html>
